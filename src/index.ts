@@ -4,6 +4,7 @@ import authRoutes from "./auth/routes/auth.routes";
 import departmentRoutes from "./gettingStarted/department/department.routes";
 import cors from "cors";
 import helmet from "helmet";
+import employeeRoutes from '../src/employee/routes/employee'
 
 dotenv.config();
 
@@ -17,6 +18,7 @@ app.use(express.json());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/departments", departmentRoutes);
+app.use('/',employeeRoutes)
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");
