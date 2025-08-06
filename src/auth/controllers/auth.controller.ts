@@ -6,8 +6,10 @@ import {
   checkSuperAdminExists,
   createUserWithRole,
   getUserDataByUid,
+  logoutUser,
 } from "../services/auth.service";
 import firebaseConfig from "../../utils/firebaseClient";
+import logger from "../../utils/logger";
 
 const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
@@ -19,6 +21,7 @@ export const signupSuperAdmin = async (req: Request, res: Response) => {
     const superAdminExists = await checkSuperAdminExists();
 
     if (superAdminExists) {
+      logger.warn(`Super Admin signup attempt failed: Already exists`);
       return res.status(403).json({ message: "Super Admin already exists" });
     }
 
@@ -28,12 +31,13 @@ export const signupSuperAdmin = async (req: Request, res: Response) => {
       displayName,
       UserRole.SUPER_ADMIN
     );
-
+    logger.info(`Super Admin created: UID = ${user.uid}, Email = ${email}`);
     return res.status(201).json({
       message: "Super Admin created successfully",
       uid: user.uid,
     });
   } catch (error: any) {
+    logger.error(`Super Admin creation failed: ${error.message}`);
     return res.status(400).json({
       message: "Failed to create Super Admin",
       error: error.message,
@@ -56,9 +60,11 @@ export const login = async (req: Request, res: Response) => {
     const userData = await getUserDataByUid(uid);
 
     if (!userData) {
+      logger.warn(`Login failed: UID ${uid} not found in DB`);
       return res.status(404).json({ message: "User not found in database" });
     }
 
+    logger.info(`Login successful: UID = ${uid}, Role = ${userData.role}`);
     return res.status(200).json({
       message: "Login successful",
       uid,
@@ -66,9 +72,33 @@ export const login = async (req: Request, res: Response) => {
       token,
     });
   } catch (error: any) {
+    logger.error(`Login failed for ${email}: ${error.message}`);
     return res.status(401).json({
       message: "Login failed",
       error: error.message,
+    });
+  }
+};
+
+export const logout = async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    logger.warn("Logout attempt failed: No token provided");
+    return res.status(400).json({ message: "No token provided" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const message = await logoutUser(token);
+    logger.info(`User logged out. Token: ${token.substring(0, 10)}...`);
+    return res.status(200).json({ message });
+  } catch (error: any) {
+    logger.error(`Logout failed: ${error.message}`);
+    return res.status(500).json({
+      message: "Failed to logout",
+      error: error.message || "Something went wrong",
     });
   }
 };
