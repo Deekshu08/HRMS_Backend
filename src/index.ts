@@ -12,6 +12,7 @@ import rolesRoutes from "./gettingStarted/roles/roles.routes";
 import sequenceNumberRoutes from "./gettingStarted/sequenceNumber/sequence.routes";
 import cors from "cors";
 import helmet from "helmet";
+import employeeRoutes from '../src/employee/routes/employee'
 
 dotenv.config();
 
@@ -33,6 +34,7 @@ app.use("/api/holidayConfiguraion", holidayConfigurationRoutes);
 app.use("/api/holidayCalendar", holidayCalendarRoutes);
 app.use("/api/roles", rolesRoutes);
 app.use("/api/sequenceNumber", sequenceNumberRoutes);
+app.use('/',employeeRoutes)
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");
