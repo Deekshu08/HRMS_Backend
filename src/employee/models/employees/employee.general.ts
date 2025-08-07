@@ -28,8 +28,8 @@ export interface Phone{
 export interface LoginDetails{
   username:string;
   password:string;
-  loignEnable:boolean;
-  accLocked:boolean;
+  loginEnable?:boolean;
+  accLocked?:boolean;
 }
 export enum Title{
   MR='MR',
@@ -59,4 +59,30 @@ export interface General{
   permanentAddress?: Address;
   experience?:number;
   loginDetails?:LoginDetails
+}
+
+
+export type EditName = Partial<Name>;
+export type EditPhone = Partial<Phone>;
+export type EditAddress = Partial<Address>;
+export type EditLoginDetails = Partial<LoginDetails>;
+
+export interface EditGeneral {
+  id?: string;
+  profile?: string;
+  name?: EditName;
+  empCode?: string;
+  status?: Status;
+  dob?: string;
+  gender?: Gender;
+  phoneNum?: EditPhone;
+  maritalStatus?: MaritalStatus;
+  primaryEmail?: string;
+  secondaryEmail?: string;
+  panNum?: string;
+  adharNum?: string;
+  currentAddress?: EditAddress;
+  permanentAddress?: EditAddress;
+  experience?: number;
+  loginDetails?: EditLoginDetails;
 }
