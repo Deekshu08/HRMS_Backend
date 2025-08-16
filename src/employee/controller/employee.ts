@@ -1,9 +1,11 @@
-import { General, Status } from '../models/employees/employee.general';
+import { EditGeneral, General, LoginDetails, Status } from '../models/employees/employee.general';
 import { Professional } from '../models/employees/employee.professional';
 import { Employee } from '../models/employees/employee';
 import { BankDetails } from '../models/employees/employee.bankDetails';
 import { Loan, LoanStatus } from '../models/loan';
 import admin from '../../firebase';
+import { JOB } from '../models/employees/employee.job';
+import { merge } from 'lodash';
 
 const db = admin.firestore();
 
@@ -13,6 +15,8 @@ const employeeCollection = db.collection('employees')
 const bankDetailsCollection = db.collection('bankDetails')
 const pfCollection = db.collection('pfDetails')
 const loanCollection = db.collection('loanDetails')
+const previousCollection = db.collection('previousJobs')
+const projectCollection = db.collection('resources')
 
 const departmentPrefixMap: Record<string, string> = {
   "HR": "HR",
@@ -47,14 +51,14 @@ export const addEmployee = async (
   professinalData: Partial<Professional>) => {
 
   const { name, empCode, primaryEmail, gender, phoneNum } = generalData;
-  const { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent } = professinalData;
+  const { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role } = professinalData;
 
-  if (!name || !empCode || !primaryEmail || !gender || !phoneNum || !joiningDate || !department || !designation || !location || !reportingManager || !workWeek || !holidayGroup || !ctcAnnual || !payslipComponent) {
+  if (!name || !empCode || !primaryEmail || !gender || !phoneNum || !joiningDate || !department || !designation || !location || !reportingManager || !workWeek || !holidayGroup || !ctcAnnual || !payslipComponent || !role) {
     throw new Error('Missing required employee fields');
   }
 
   const general: General = { name, empCode, primaryEmail, gender, phoneNum, status: generalData.status || Status.ACTIVE };
-  const professional: Professional = { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent };
+  const professional: Professional = { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role };
 
   const generalRef = generalCollection.doc();
   const professionalRef = professionalCollection.doc();
@@ -86,8 +90,60 @@ export const addEmployee = async (
 
 };
 
-export const getAllEmployees = async () => {
-  const employeeSnapshot = await employeeCollection.get();
+// export const getAllEmployees = async () => {
+//   const employeeSnapshot = await employeeCollection.get();
+
+//   const employees = await Promise.all(
+//     employeeSnapshot.docs.map(async (employeeDoc) => {
+//       const employeeData = employeeDoc.data();
+//       if (employeeData.isDeleted) return null;
+
+//       const generalRef = generalCollection.doc(employeeData.generalId);
+//       const professionalRef = professionalCollection.doc(employeeData.professionalId);
+
+//       const [generalSnap, professionalSnap] = await Promise.all([
+//         generalRef.get(),
+//         professionalRef.get()
+//       ]);
+//       const general = generalSnap.exists ? generalSnap.data() : null;
+//       const professional = professionalSnap.exists ? professionalSnap.data() : null;
+//       if (!general || !professional) return null;
+//       return {
+//         id: employeeDoc.id,
+//         employeeCode: general.empCode,
+//         employeeName: `${general.name?.first || ''} ${general.name?.last || ''}`.trim(),
+//         joiningDate: professional.joiningDate,
+//         designation: professional.designation,
+//         department: professional.department,
+//         location: professional.location,
+//         gender: general.gender,
+//         status: general.status,
+//         payslipComponent: professional.payslipComponent
+//       };
+//     }))
+//   return employees.filter(Boolean)
+// };
+
+
+export const getAllEmployees = async (limit: number = 10, page: number = 1) => {
+  if (page < 1) page = 1;
+
+  let query = employeeCollection
+    .where('isDeleted', '==', false)
+    .orderBy('__name__')
+
+  if (page > 1) {
+    const skipCount = (page - 1) * limit;
+    const snapshot = await query.limit(skipCount).get();
+
+    const docs = snapshot.docs;
+    if (docs.length > 0) {
+      const lastVisible = docs[docs.length - 1];
+      query = query.startAfter(lastVisible);
+    }
+  }
+  query = query.limit(limit);
+  const employeeSnapshot = await query.get();
 
   const employees = await Promise.all(
     employeeSnapshot.docs.map(async (employeeDoc) => {
@@ -101,9 +157,11 @@ export const getAllEmployees = async () => {
         generalRef.get(),
         professionalRef.get()
       ]);
+
       const general = generalSnap.exists ? generalSnap.data() : null;
       const professional = professionalSnap.exists ? professionalSnap.data() : null;
       if (!general || !professional) return null;
+
       return {
         id: employeeDoc.id,
         employeeCode: general.empCode,
@@ -116,8 +174,97 @@ export const getAllEmployees = async () => {
         status: general.status,
         payslipComponent: professional.payslipComponent
       };
-    }))
+    })
+  );
+
   return employees.filter(Boolean)
+};
+
+// export const addLoginDetails = async (id: string, loginDetails: LoginDetails) => {
+//   const ref = db.collection('general').doc(id);
+//   const snap = await ref.get();
+//   if (!snap.exists) throw new Error("Employee general info not found");
+
+//   const existingData = snap.data();
+//   const mergedData = merge({}, existingData, { loginDetails });
+
+//   await ref.set(mergedData);
+
+//   const username = loginDetails.username;
+//   if (!username) throw new Error("Username is required");
+
+//   await db.collection("users").doc(id).set({
+//     uid: id,
+//     email: username,
+//     displayName: username,
+//     role: "employee", 
+//     createdAt: new Date().toISOString()
+//   }, { merge: true });
+
+//   return {
+//     message: "Login details added and user created successfully",
+//     loginDetails
+//   };
+// };
+
+export const addLoginDetails = async (generalId: string, loginDetails: LoginDetails) => {
+
+  const generalRef = db.collection('general').doc(generalId);
+  const generalSnap = await generalRef.get();
+  if (!generalSnap.exists) throw new Error("General info not found");
+
+  const employeeSnap = await db
+    .collection('employees')
+    .where('generalId', '==', generalId)
+    .limit(1)
+    .get();
+  if (employeeSnap.empty) throw new Error("Employee record not found");
+
+
+  const employeeData = employeeSnap.docs[0].data();
+  const professionalId = employeeData.professionalId;
+  if (!professionalId) throw new Error("professionalId missing in employee document");
+
+  const professionalSnap = await db
+    .collection('professional')
+    .doc(professionalId)
+    .get();
+
+  if (!professionalSnap.exists) throw new Error("Professional info not found");
+
+  const role = professionalSnap.data()?.role;
+  const existingData = generalSnap.data()
+  const mergedData = merge({}, existingData, loginDetails);
+  await generalRef.set(mergedData);
+
+  const username = loginDetails.username;
+  if (!username) throw new Error("Username is required");
+
+  await db.collection('users').doc(generalId).set({
+    uid: generalId,
+    email: username,
+    displayName: username,
+    role: role,
+    createdAt: new Date().toISOString()
+  });
+
+  return {
+    message: 'Login details and user created successfully',
+    loginDetails,
+    role
+  };
+};
+
+export const editLoginDetails = async (id: string, loginDetailsUpdate: Partial<LoginDetails>) => {
+  const ref = generalCollection.doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error("General info not found");
+
+  const existingData = snap.data();
+  const mergedData = merge({}, existingData, { loginDetails: loginDetailsUpdate });
+
+  await ref.set(mergedData);
+  return { message: "Login details updated successfully", updated: mergedData.loginDetails };
 };
 
 export const deleteEmployee = async (id: string) => {
@@ -147,12 +294,14 @@ export const getEmployeeById = async (id: string) => {
   };
 };
 
-export const editGeneralInfo = async (id: string, updateData: Partial<General>) => {
+export const editGeneralInfo = async (id: string, updateData: Partial<EditGeneral>) => {
   const ref = generalCollection.doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new Error("General info not found");
 
-  await ref.update(updateData);
+  const existingData = snap.data();
+  const mergedData = merge({}, existingData, updateData);
+  await ref.set(mergedData);
   return { message: "General info updated successfully" };
 };
 
@@ -196,9 +345,12 @@ export const changeStatus = async (id: string, status: string) => {
 export const editProfessionalInfo = async (id: string, updateData: Partial<Professional>) => {
   const ref = professionalCollection.doc(id);
   const snap = await ref.get();
-  if (!snap.exists) throw new Error("Professoinal info not found");
+  if (!snap.exists) throw new Error("Professional info not found");
 
-  await ref.update(updateData);
+  const existingData = snap.data();
+  const mergedData = merge({}, existingData, updateData);
+
+  await ref.set(mergedData);
   return { message: "Professional info updated successfully" };
 };
 
@@ -275,7 +427,9 @@ export const getCompleteEmployeeDetailsByCode = async (empCode: string) => {
     professionalId,
     bankDetailId,
     pfId,
-    loanId
+    loanId,
+    previousJobId,
+    projectId
   } = employeeData;
 
   const [
@@ -293,6 +447,15 @@ export const getCompleteEmployeeDetailsByCode = async (empCode: string) => {
     loanIds.map(id => loanCollection.doc(id).get())
   );
 
+  const previousJobIds: string[] = previousJobId || [];
+  const previousSnaps = await Promise.all(
+    previousJobIds.map(id => previousCollection.doc(id).get())
+  )
+
+  const projectIds: string[] = projectId || [];
+  const projectSnaps = await Promise.all(
+    projectIds.map(id => projectCollection.doc(id).get())
+  )
   const nullBankDetails = {
     bankName: null,
     accountName: null,
@@ -312,12 +475,22 @@ export const getCompleteEmployeeDetailsByCode = async (empCode: string) => {
     labourWelfare: false
   };
 
+  const projects = projectSnaps
+    .filter(snap => snap.exists && !snap.data()?.isDeleted)
+    .map(snap => ({
+      id: snap.id,
+      ...snap.data()
+    }));
+
   return {
     general: generalDoc.data(),
     professional: professionalSnap?.exists ? professionalSnap.data() : null,
     bankDetails: bankSnap?.exists ? bankSnap.data() : nullBankDetails,
     pf: pfSnap?.exists ? pfSnap.data() : nullPF,
     loan: loanSnaps.map(snap => snap.exists ? snap.data() : null),
+    previous: previousSnaps.map(snap => snap.exists ? snap.data() : null),
+    project: projects
+
   };
 };
 
@@ -498,5 +671,49 @@ export const editLoan = async (id: string, data: {
   return {
     message: "Loan info updated successfully",
     updatedFields: updates
+  };
+};
+
+export const addPreviousJob = async (empId: string, job: JOB) => {
+  const employeeRef = employeeCollection.doc(empId);
+  const employeeSnap = await employeeRef.get();
+
+  if (!employeeSnap.exists) {
+    throw new Error('Employee not found');
+  }
+
+  const jobRef = db.collection('previousJobs').doc();
+  const jobWithId = { id: jobRef.id, ...job };
+
+  const batch = db.batch();
+
+  batch.set(jobRef, jobWithId);
+
+  batch.update(employeeRef, {
+    previousJobId: admin.firestore.FieldValue.arrayUnion(jobRef.id)
+  });
+
+  await batch.commit();
+
+  return {
+    message: 'Previous job added successfully',
+    job: jobWithId
+  };
+};
+
+export const editPreviousJob = async (jobId: string, updatedData: Partial<JOB>) => {
+  const jobRef = previousCollection.doc(jobId);
+  const jobSnap = await jobRef.get();
+
+  if (!jobSnap.exists) {
+    throw new Error('Previous job not found');
+  }
+
+  await jobRef.update(updatedData);
+
+  return {
+    message: 'Previous job updated successfully',
+    updatedFields: updatedData,
+    jobId
   };
 };

@@ -16,8 +16,8 @@ import leaveRequestRoutes from "./leavesConfiguration/leaveRequest/leaveRequest.
 import webCheckinSettingsRoutes from "./gettingStarted/webCheckinSettings/webCheckin.route";
 import cors from "cors";
 import helmet from "helmet";
-import employeeRoutes from "../src/employee/routes/employee";
-
+import employeeRoutes from '../src/employee/routes/employee'
+import projectRoutes from '../src/project/routes/project'
 dotenv.config();
 
 const app = express();
@@ -42,7 +42,8 @@ app.use("/api/webCheckinSettings", webCheckinSettingsRoutes);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/dsr", DsrRoutes);
 app.use("/api/leaveRequest", leaveRequestRoutes);
-app.use("/", employeeRoutes);
+app.use('/',employeeRoutes)
+app.use('/',projectRoutes)
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");
