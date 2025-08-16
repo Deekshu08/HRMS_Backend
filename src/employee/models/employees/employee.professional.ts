@@ -1,10 +1,3 @@
-
-export interface ReportingManagerRef {
-  name: string;     
-  emp_id?: string;
-  email?: string;
-}
-
 export interface Professional {
     id?: string;
     joiningDate: string;
@@ -18,7 +11,7 @@ export interface Professional {
     taxRegime?: string;
     holidayGroup: string;
     role?: string;
-    reportingManager: ReportingManagerRef;
+    reportingManager: string;
     rentalCity?: string;
     workWeek: string;
 }
