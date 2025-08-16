@@ -1,6 +1,11 @@
 import { Request, Response } from "express";
-import { createSequence, getAllSequences } from "./sequence.service";
+import {
+  createSequence,
+  getAllSequences,
+  increaseSequence,
+} from "./sequence.service";
 import { SequenceNumber } from "./sequence.model";
+import logger from "../../utils/logger";
 
 export const addSequence = async (req: Request, res: Response) => {
   try {
@@ -37,5 +42,33 @@ export const fetchSequences = async (_req: Request, res: Response) => {
       message: "Failed to fetch sequences",
       error: error.message,
     });
+  }
+};
+
+export const updateSequence = async (req: Request, res: Response) => {
+  try {
+    const { type } = req.query;
+
+    if (!type || typeof type !== "string") {
+      return res
+        .status(400)
+        .json({ message: "Query param 'type' is required" });
+    }
+
+    const updatedSequence = await increaseSequence(type);
+
+    if (!updatedSequence) {
+      return res
+        .status(404)
+        .json({ message: `Sequence with type '${type}' not found` });
+    }
+
+    res.status(200).json({
+      message: `Sequence for type '${type}' updated successfully`,
+      updatedSequence,
+    });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).json({ message: "Error updating sequence" });
   }
 };
