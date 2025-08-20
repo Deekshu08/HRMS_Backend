@@ -10,6 +10,10 @@ import holidayConfigurationRoutes from "./gettingStarted/holidayConfiguration/ho
 import holidayCalendarRoutes from "./gettingStarted/holidayCalendar/holidayCalendar.routes";
 import rolesRoutes from "./gettingStarted/roles/roles.routes";
 import sequenceNumberRoutes from "./gettingStarted/sequenceNumber/sequence.routes";
+import leaveRoutes from "./leavesConfiguration/leaves/leave.routes";
+import DsrRoutes from "./dsr/dsr.route";
+import leaveRequestRoutes from "./leavesConfiguration/leaveRequest/leaveRequest.route";
+import webCheckinSettingsRoutes from "./gettingStarted/webCheckinSettings/webCheckin.route";
 import cors from "cors";
 import helmet from "helmet";
 import employeeRoutes from '../src/employee/routes/employee'
@@ -17,7 +21,7 @@ import projectRoutes from '../src/project/routes/project'
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT;
 
 app.use(helmet());
 app.use(cors());
@@ -34,6 +38,10 @@ app.use("/api/holidayConfiguraion", holidayConfigurationRoutes);
 app.use("/api/holidayCalendar", holidayCalendarRoutes);
 app.use("/api/roles", rolesRoutes);
 app.use("/api/sequenceNumber", sequenceNumberRoutes);
+app.use("/api/webCheckinSettings", webCheckinSettingsRoutes);
+app.use("/api/leaves", leaveRoutes);
+app.use("/api/dsr", DsrRoutes);
+app.use("/api/leaveRequest", leaveRequestRoutes);
 app.use('/',employeeRoutes)
 app.use('/',projectRoutes)
 

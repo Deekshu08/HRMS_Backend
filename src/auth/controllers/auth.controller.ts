@@ -7,6 +7,7 @@ import {
   createUserWithRole,
   getUserDataByUid,
   logoutUser,
+  refreshAccessToken,
 } from "../services/auth.service";
 import firebaseConfig from "../../utils/firebaseClient";
 import logger from "../../utils/logger";
@@ -29,7 +30,9 @@ export const signupSuperAdmin = async (req: Request, res: Response) => {
       email,
       password,
       displayName,
-      UserRole.SUPER_ADMIN
+      UserRole.SUPER_ADMIN,
+      true,
+      false
     );
     logger.info(`Super Admin created: UID = ${user.uid}, Email = ${email}`);
     return res.status(201).json({
@@ -54,8 +57,10 @@ export const login = async (req: Request, res: Response) => {
       email,
       password
     );
-    const token = await userCredential.user.getIdToken();
+    const accessToken = await userCredential.user.getIdToken();
+    const refreshToken = userCredential.user.refreshToken;
     const uid = userCredential.user.uid;
+    const displayName = userCredential.user.displayName;
 
     const userData = await getUserDataByUid(uid);
 
@@ -64,17 +69,57 @@ export const login = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "User not found in database" });
     }
 
+    if (!userData.isLoginEnabled || !userData.isAccountLocked) {
+      logger.warn(
+        `Login failed: UID ${uid} user account is locked or login is disabled.`
+      );
+      return res
+        .status(403)
+        .json({ message: "user account is locked or login is disabled" });
+    }
+
     logger.info(`Login successful: UID = ${uid}, Role = ${userData.role}`);
     return res.status(200).json({
       message: "Login successful",
       uid,
+      displayName,
       role: userData.role,
-      token,
+      accessToken,
+      refreshToken,
     });
   } catch (error: any) {
     logger.error(`Login failed for ${email}: ${error.message}`);
     return res.status(401).json({
       message: "Login failed",
+      error: error.message,
+    });
+  }
+};
+
+export const refreshToken = async (req: Request, res: Response) => {
+  const { refreshToken } = req.body;
+
+  if (!refreshToken) {
+    logger.warn("Refresh attempt failed: No refresh token provided");
+    return res.status(400).json({ message: "Refresh token required" });
+  }
+
+  try {
+    const {
+      accessToken,
+      refreshToken: newRefreshToken,
+      expiresIn,
+    } = await refreshAccessToken(refreshToken);
+
+    return res.status(200).json({
+      accessToken,
+      refreshToken: newRefreshToken,
+      expiresIn,
+    });
+  } catch (error: any) {
+    logger.error(`Token refresh failed: ${error.message}`);
+    return res.status(401).json({
+      message: "Token refresh failed",
       error: error.message,
     });
   }
