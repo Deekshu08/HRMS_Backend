@@ -1,24 +1,20 @@
 import express from "express";
 import * as employeeController from '../controller/employee';
+import * as loanController from '../../loanAdvanced/controller/loan'
 import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFirebaseUser";
-import { BankDetailsSchema, changeStatusSchema, CreateEmployeeSchema, editGeneralInfoSchema, loginDetailsSchema } from "../models/zodValidation/employee";
+import { BankDetailsSchema, changeStatusSchema, CreateEmployeeSchema, editGeneralInfoSchema, loginDetailsSchema, updateLoginDetailsSchema } from "../models/zodValidation/employee";
 import { Gender, Title } from "../models/employees/employee.general";
+import { upload } from "../../utils/upload.middleware";
+import { validate } from "../../utils/validate";
 
 const route = express.Router()
-route.post('/employees', authenticateFirebaseUser, async (req, res) => {
+route.post('/employees', authenticateFirebaseUser, validate(CreateEmployeeSchema), async (req, res) => {
   try {
-    const parsed = CreateEmployeeSchema.safeParse(req.body);
 
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: "Invalid employee data",
-        details: parsed.error.format()
-      });
-    }
-    let { title, firstName, lastName, email, gender, phone, joiningDate, department, designation,role, location, reportingManager, workingPattern, holidayGroup, ctc, payslipComponent } = parsed.data;
+    let { title, firstName, lastName, email, gender, phone, joiningDate, department, designation, role, location, reportingManager, workingPattern, holidayGroup, ctc, payslipComponent } = req.body;
 
-    const empCode = await employeeController.generateEmpId(department);
-
+    console.log("done....")
+    const empCode = await employeeController.generateEmpId();
     if (!lastName) {
       lastName = firstName;
     }
@@ -57,15 +53,15 @@ route.post('/employees', authenticateFirebaseUser, async (req, res) => {
 
 route.get('/employees', authenticateFirebaseUser, async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit as string)||10;
-    const page = parseInt(req.query.page as string)||1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const page = parseInt(req.query.page as string) || 1;
 
     if (isNaN(limit) || isNaN(page)) {
       return res.status(400).json({ error: "Invalid or missing 'limit' or 'page' query parameters" });
     }
 
     const employees = await employeeController.getAllEmployees(limit, page);
-    res.json(employees);
+    res.status(200).json(employees);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
   }
@@ -80,14 +76,11 @@ route.get('/employees/:id', authenticateFirebaseUser, async (req, res) => {
   }
 });
 
-route.patch('/employees/status/:id', authenticateFirebaseUser, async (req, res) => {
+route.patch('/employees/status/:id', authenticateFirebaseUser, validate(changeStatusSchema), async (req, res) => {
   try {
-    const parsed = changeStatusSchema.parse(req.body);
-    const status = parsed.status;
-    if (!status) throw new Error("Status is required");
-
+    const status = req.body
     const data = await employeeController.changeStatus(req.params.id, status);
-    res.json(data);
+    res.status(200).json(data);
   } catch (err) {
     res.status(404).json({ error: (err as Error).message });
   }
@@ -96,62 +89,41 @@ route.patch('/employees/status/:id', authenticateFirebaseUser, async (req, res) 
 route.delete('/employees/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const data = await employeeController.deleteEmployee(req.params.id);
-    res.json(data);
+    res.status(204).json(data);
   } catch (err) {
     res.status(404).json({ error: (err as Error).message });
   }
 })
 
-route.patch('/employees/general/:id', authenticateFirebaseUser, async (req, res) => {
+route.patch('/employees/general/:id', authenticateFirebaseUser, validate(editGeneralInfoSchema), async (req, res) => {
   try {
-    const parsed = editGeneralInfoSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: "Invalid employee data",
-        details: parsed.error.format()
-      });
-    }
-    const updated = await employeeController.editGeneralInfo(req.params.id, parsed.data);
+    const data = req.body
+    const updated = await employeeController.editGeneralInfo(req.params.id, data);
     res.status(200).json(updated);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
   }
 });
 
-route.patch('/employees/general/:id/login-details', authenticateFirebaseUser, async (req, res) => {
+route.patch('/employees/general/login-details/:id', authenticateFirebaseUser, validate(updateLoginDetailsSchema), async (req, res) => {
   try {
-    const parsed = loginDetailsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: "Invalid login details",
-        details: parsed.error.format()
-      });
-    }
-
-    const updated = await employeeController.editLoginDetails(req.params.id, parsed.data);
+    const data = req.body
+    const updated = await employeeController.editLoginDetails(req.params.id, data);
     res.status(200).json(updated);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
   }
 });
 
-route.post('/employees/login-details/:id',authenticateFirebaseUser,async(req,res)=>{
-   try {
-    const parsed = loginDetailsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: "Invalid login details",
-        details: parsed.error.format()
-      });
-    }
-
-    const updated = await employeeController.addLoginDetails(req.params.id, parsed.data);
-    res.status(200).json(updated);
+route.post('/employees/general/login-details/:id', authenticateFirebaseUser, validate(loginDetailsSchema), async (req, res) => {
+  try {
+    const data = req.body
+    const updated = await employeeController.addLoginDetails(req.params.id, data);
+    res.status(201).json(updated);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
   }
 })
-////
 
 route.patch('/employees/professional/:id', authenticateFirebaseUser, async (req, res) => {
   try {
@@ -204,7 +176,7 @@ route.get('/employees/all/:code', authenticateFirebaseUser, async (req, res) => 
 
 route.post('/employees/loan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const bank = await employeeController.createLoanRequest(req.params.id, req.body)
+    const bank = await loanController.createLoanRequest(req.params.id, req.body)
     res.status(201).json(bank);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
@@ -213,7 +185,7 @@ route.post('/employees/loan/:id', authenticateFirebaseUser, async (req, res) => 
 
 route.post('/employees/approvedLoan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const bank = await employeeController.approvedLoan(req.params.id, req.body)
+    const bank = await loanController.approvedLoan(req.params.id, req.body)
     res.status(201).json(bank);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
@@ -223,8 +195,8 @@ route.post('/employees/approvedLoan/:id', authenticateFirebaseUser, async (req, 
 route.post('/employees/cancelLoan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const { cancelReason } = req.body;
-    const bank = await employeeController.cancelLoan(req.params.id, cancelReason)
-    res.status(201).json(bank);
+    const bank = await loanController.cancelLoan(req.params.id, cancelReason)
+    res.status(200).json(bank);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
   }
@@ -232,7 +204,7 @@ route.post('/employees/cancelLoan/:id', authenticateFirebaseUser, async (req, re
 
 route.patch('/employees/loan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const bank = await employeeController.editLoan(req.params.id, req.body)
+    const bank = await loanController.editLoan(req.params.id, req.body)
     res.status(201).json(bank);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
@@ -252,6 +224,18 @@ route.patch('/employees/proviousJob/:id', authenticateFirebaseUser, async (req, 
   try {
     const bank = await employeeController.editPreviousJob(req.params.id, req.body)
     res.status(201).json(bank);
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
+  }
+})
+
+route.post('/employees/upload-pic/:id', authenticateFirebaseUser, upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+    const pic = await employeeController.uploadProfilePicture(req.params.id, req.file)
+    res.status(201).json(pic);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
   }

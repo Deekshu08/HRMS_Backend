@@ -20,6 +20,7 @@ export interface Loan{
     approvedBy?:string,
     staffNote?:string,
     note?:string,
-    activity?:string[]
-    cancelReason?:string
+    activity?:string[],
+    cancelReason?:string,
+    isDeleted?:boolean
 }

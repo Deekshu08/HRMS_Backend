@@ -16,8 +16,10 @@ import leaveRequestRoutes from "./leavesConfiguration/leaveRequest/leaveRequest.
 import webCheckinSettingsRoutes from "./gettingStarted/webCheckinSettings/webCheckin.route";
 import cors from "cors";
 import helmet from "helmet";
-import employeeRoutes from '../src/employee/routes/employee'
-import projectRoutes from '../src/project/routes/project'
+import employeeRoutes from './employee/routes/employee'
+import projectRoutes from './project/routes/project'
+import loanRoutes from './loanAdvanced/routes/loan'
+import componentRoutes from './gettingStarted/payslipComponent/routes/payslip'
 dotenv.config();
 
 const app = express();
@@ -38,12 +40,14 @@ app.use("/api/holidayConfiguraion", holidayConfigurationRoutes);
 app.use("/api/holidayCalendar", holidayCalendarRoutes);
 app.use("/api/roles", rolesRoutes);
 app.use("/api/sequenceNumber", sequenceNumberRoutes);
+app.use('/payslip',componentRoutes)
 app.use("/api/webCheckinSettings", webCheckinSettingsRoutes);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/dsr", DsrRoutes);
 app.use("/api/leaveRequest", leaveRequestRoutes);
 app.use('/',employeeRoutes)
 app.use('/',projectRoutes)
+app.use('/',loanRoutes)
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");
