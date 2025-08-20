@@ -18,7 +18,7 @@ export const authenticateFirebaseUser = async (
   const token = authHeader.split(" ")[1];
 
   try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
+    const decodedToken = await admin.auth().verifyIdToken(token, true);
 
     if (!decodedToken.email) {
       return res.status(400).json({ message: "Email is missing in token" });

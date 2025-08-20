@@ -18,3 +18,23 @@ export const getAllSequences = async (): Promise<SequenceNumber[]> => {
     ...(doc.data() as SequenceNumber),
   }));
 };
+
+export const increaseSequence = async (type: string) => {
+  const snapshot = await collection.where("type", "==", type).limit(1).get();
+
+  if (snapshot.empty) {
+    return null;
+  }
+
+  const docRef = snapshot.docs[0].ref;
+  const currentData = snapshot.docs[0].data() as SequenceNumber;
+
+  const updatedData = {
+    ...currentData,
+    nextAvailableNumber: (currentData.nextAvailableNumber || 0) + 1,
+  };
+
+  await docRef.update({ nextAvailableNumber: updatedData.nextAvailableNumber });
+
+  return updatedData;
+};
