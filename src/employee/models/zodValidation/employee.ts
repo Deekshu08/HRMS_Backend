@@ -1,21 +1,19 @@
 import { z } from 'zod';
 import { AccountType } from '../employees/employee.bankDetails';
 import { Gender, MaritalStatus, Status, Title } from '../employees/employee.general';
-import { UserRole } from '../../../auth/constants/roles';
 
 const AccountTypeEnum = z.nativeEnum(AccountType);
-
-export const GenderEnum = z.nativeEnum(Gender)
-
-export const TitleEnum = z.nativeEnum(Title);
-
+export const GenderEnum =z.nativeEnum(Gender)
+// export const GenderEnum = z.enum(["Male", "Female"]);
+// export const TitleEnum = z.enum(["MR", "MRS", "MS"]);
+export const TitleEnum=z.nativeEnum(Title)
 export const ChangeStatus = z.enum(["Active", "Inactive", "active", "inactive"]);
 
 export const StatusEnum = z.nativeEnum(Status);
 
 export const MaritalStatusEnum = z.nativeEnum(MaritalStatus);
 
-export const Role= z.nativeEnum(UserRole)
+
 
 export const NameSchema = z.object({
   title: TitleEnum,
@@ -54,12 +52,12 @@ export const CreateEmployeeSchema = z.object({
   joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format"),
   department: z.string(),
   designation: z.string(),
-  role:Role,
+  role: z.string(),
   location: z.string().optional(),
   reportingManager: z.string().optional(),
   workingPattern: z.string().optional(),
   holidayGroup: z.string().optional(),
-  ctc: z.string().min(4, "ctc must be exactly 4 digits"),
+  ctc: z.string().min(4, "ctc at least 4 digits"),
   payslipComponent: z.any().optional()
 });
 
@@ -83,7 +81,7 @@ export const editGeneralInfoSchema = z.object({
   status: StatusEnum.optional(),
   dob: z.string().optional(),
   gender: GenderEnum.optional(),
-  phoneNum: PhoneSchema.optional(), 
+  phoneNum: PhoneSchema.optional(),
   maritalStatus: MaritalStatusEnum.optional(),
   primaryEmail: z.string().email().optional(),
   secondaryEmail: z.string().email().optional(),
@@ -99,6 +97,13 @@ export const editGeneralInfoSchema = z.object({
 export const loginDetailsSchema = z.object({
   username: z.string(),
   password: z.string(),
+  loginEnable: z.boolean().optional(),
+  accLocked: z.boolean().optional()
+});
+
+export const updateLoginDetailsSchema = z.object({
+  username: z.string().optional(),
+  password: z.string().optional(),
   loginEnable: z.boolean().optional(),
   accLocked: z.boolean().optional()
 });

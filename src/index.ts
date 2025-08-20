@@ -12,8 +12,10 @@ import rolesRoutes from "./gettingStarted/roles/roles.routes";
 import sequenceNumberRoutes from "./gettingStarted/sequenceNumber/sequence.routes";
 import cors from "cors";
 import helmet from "helmet";
-import employeeRoutes from '../src/employee/routes/employee'
-import projectRoutes from '../src/project/routes/project'
+import employeeRoutes from './employee/routes/employee'
+import projectRoutes from './project/routes/project'
+import loanRoutes from './loanAdvanced/routes/loan'
+import componentRoutes from './gettingStarted/payslipComponent/routes/payslip'
 dotenv.config();
 
 const app = express();
@@ -34,8 +36,10 @@ app.use("/api/holidayConfiguraion", holidayConfigurationRoutes);
 app.use("/api/holidayCalendar", holidayCalendarRoutes);
 app.use("/api/roles", rolesRoutes);
 app.use("/api/sequenceNumber", sequenceNumberRoutes);
+app.use('/payslip',componentRoutes)
 app.use('/',employeeRoutes)
 app.use('/',projectRoutes)
+app.use('/',loanRoutes)
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");
