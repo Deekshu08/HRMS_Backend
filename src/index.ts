@@ -11,9 +11,12 @@ import holidayCalendarRoutes from "./gettingStarted/holidayCalendar/holidayCalen
 import rolesRoutes from "./gettingStarted/roles/roles.routes";
 import sequenceNumberRoutes from "./gettingStarted/sequenceNumber/sequence.routes";
 import leaveRoutes from "./leavesConfiguration/leaves/leave.routes";
-import DsrRoutes from "./dsr/dsr.route";
+import dsrRoutes from "./dsr/dsr.route";
 import leaveRequestRoutes from "./leavesConfiguration/leaveRequest/leaveRequest.route";
+import ratingScaleRoutes from "./ratings/ratingCriteriaScale/ratingScale/ratingScale.route";
 import webCheckinSettingsRoutes from "./gettingStarted/webCheckinSettings/webCheckin.route";
+import ratingCriteriaRoutes from "./ratings/ratingCriteriaScale/criteria/criteria.routes";
+import recordRoutes from "./ratings/records/records.routes";
 import cors from "cors";
 import helmet from "helmet";
 import employeeRoutes from './employee/routes/employee'
@@ -43,8 +46,11 @@ app.use("/api/sequenceNumber", sequenceNumberRoutes);
 app.use('/payslip',componentRoutes)
 app.use("/api/webCheckinSettings", webCheckinSettingsRoutes);
 app.use("/api/leaves", leaveRoutes);
-app.use("/api/dsr", DsrRoutes);
+app.use("/api/dsr", dsrRoutes);
 app.use("/api/leaveRequest", leaveRequestRoutes);
+app.use("/api/ratingScale", ratingScaleRoutes);
+app.use("/api/ratingCriteria", ratingCriteriaRoutes);
+app.use("/api/records", recordRoutes);
 app.use('/',employeeRoutes)
 app.use('/',projectRoutes)
 app.use('/',loanRoutes)
