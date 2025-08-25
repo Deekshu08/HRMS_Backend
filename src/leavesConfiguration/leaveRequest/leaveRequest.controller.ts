@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import {
   createLeaveRequest,
-  getLeaveRequestsWithBalance,
+  getLeaveRequests,
   updateLeaveRequestStatus,
 } from "./leaveRequest.service";
 import { LeaveRequest, ApprovalStatus } from "./leaveRequest.model";
@@ -10,20 +10,6 @@ import logger from "../../utils/logger";
 // Add a new leave request
 export const addLeaveRequest = async (req: Request, res: Response) => {
   try {
-    // const { empCode, startDate, endDate, leaveType, reason } =
-    //   req.body as LeaveRequest;
-
-    // //Required field validation
-    // if (
-    //   !empCode?.trim() ||
-    //   !leaveType ||
-    //   !startDate ||
-    //   !endDate ||
-    //   !reason?.trim()
-    // ) {
-    //   return res.status(400).json({ error: "Missing required fields" });
-    // }
-
     const id = await createLeaveRequest(req);
     return res.status(201).json({
       message: "Leave request created successfully",
@@ -51,7 +37,7 @@ export const fetchLeaveRequests = async (req: Request, res: Response) => {
       filters.finalApprovalStatus = String(finalApprovalStatus);
     if (department) filters.department = String(department);
 
-    const result = await getLeaveRequestsWithBalance(filters);
+    const result = await getLeaveRequests(filters);
 
     return res.status(200).json({
       message: "Leave requests fetched successfully",
@@ -71,12 +57,11 @@ export const fetchLeaveRequests = async (req: Request, res: Response) => {
 export const modifyLeaveRequest = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { myApprovalStatus, finalApprovalStatus, declineReason } = req.body;
+    const { myApprovalStatus, declineReason } = req.body;
 
     // Validation: Decline reason is required if rejected
     if (
-      (myApprovalStatus === ApprovalStatus.Declined ||
-        finalApprovalStatus === ApprovalStatus.Declined) &&
+      (myApprovalStatus === ApprovalStatus.Declined) &&
       !declineReason?.trim()
     ) {
       return res
@@ -91,12 +76,11 @@ export const modifyLeaveRequest = async (req: Request, res: Response) => {
       declineReason?: string;
     } = {
       myApprovalStatus,
-      finalApprovalStatus,
+      finalApprovalStatus: myApprovalStatus,
     };
 
     if (
-      (myApprovalStatus === ApprovalStatus.Declined ||
-        finalApprovalStatus === ApprovalStatus.Declined) &&
+      (myApprovalStatus === ApprovalStatus.Declined) &&
       declineReason
     ) {
       updates.declineReason = declineReason.trim();

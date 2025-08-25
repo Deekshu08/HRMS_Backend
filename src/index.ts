@@ -17,6 +17,7 @@ import ratingScaleRoutes from "./ratings/ratingCriteriaScale/ratingScale/ratingS
 import webCheckinSettingsRoutes from "./gettingStarted/webCheckinSettings/webCheckin.route";
 import ratingCriteriaRoutes from "./ratings/ratingCriteriaScale/criteria/criteria.routes";
 import recordRoutes from "./ratings/records/records.routes";
+import ratingRoutes from "./ratings/allRatings/rating.routes";
 import cors from "cors";
 import helmet from "helmet";
 import employeeRoutes from './employee/routes/employee'
@@ -51,6 +52,7 @@ app.use("/api/leaveRequest", leaveRequestRoutes);
 app.use("/api/ratingScale", ratingScaleRoutes);
 app.use("/api/ratingCriteria", ratingCriteriaRoutes);
 app.use("/api/records", recordRoutes);
+app.use("/api/ratings", ratingRoutes);
 app.use('/',employeeRoutes)
 app.use('/',projectRoutes)
 app.use('/',loanRoutes)
