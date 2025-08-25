@@ -1,173 +1,5 @@
-// import admin from '../../../firebase';
-// import { Component, SalaryStructure } from '../module/payslip';
-
-// const db = admin.firestore();
-
-// export const addStructure = async (structureData: SalaryStructure) => {
-//     const structureRef = db.collection('salaryStructures').doc();
-//     const defaultSnap = await db.collection("components").where("isDefault", "==", true).get();
-//     const defaultComponents = defaultSnap.docs.map((doc) => doc.id);
-//     const structure: SalaryStructure = {
-//         ...structureData,
-//         id: structureRef.id,
-//         salaryComponent: defaultComponents,
-//         isDeleted: false
-//     }
-//     await structureRef.set(structure)
-//     return structure
-// }
-
-// export const addComponent = async (data: Component, groupId: string) => {
-//     const newCompRef = db.collection("components").doc();
-//     const newComponent: Component = {
-//         ...data,
-//         id: newCompRef.id,
-//         groupId,
-//         isDefault: false,
-//         isDeleted: false
-//     };
-
-//     const structureRef = db.collection("salaryStructures").doc(groupId);
-//     await newCompRef.set(newComponent);
-//     await structureRef.update({
-//         salaryComponent: admin.firestore.FieldValue.arrayUnion(newComponent.id),
-//     });
-//     return newComponent;
-// };
-
-// export const addDefaultComponent = async (baseComponent: Component,) => {
-//     const newCompRef = db.collection("components").doc();
-//     const newComponent: Component = {
-//         ...baseComponent,
-//         id: newCompRef.id,
-//         isDefault: true,
-//         isDeleted: false
-//     };
-
-//     await newCompRef.set(newComponent);
-//     return newComponent;
-// };
-
-// export const getAllStructure = async () => {
-//     const snapshot = await db
-//         .collection('salaryStructures')
-//         .where("isDeleted", "==", false)
-//         .get();
-
-//     const structures = snapshot.docs.map(doc => ({
-//         id: doc.id,
-//         ...doc.data()
-//     }));
-
-//     return structures;
-// }
-
-// export const getComponent = async (groupId: string) => {
-//     const structureSnap = await db
-//         .collection("salaryStructures")
-//         .where("id", "==", groupId)
-//         .where("isDeleted", "==", false)
-//         .limit(1)
-//         .get();
-
-//     if (structureSnap.empty) {
-//         return {};
-//     }
-
-//     const structureRef = structureSnap.docs[0].ref;
-//     const structureData = structureSnap.docs[0].data();
-//     let salaryComponent: string[] = structureData.salaryComponent || [];
-
-//     if (!salaryComponent.length) {
-//         return {};
-//     }
-
-//     const componentSnap = await db
-//         .collection("components")
-//         .where("id", "in", salaryComponent)
-//         .where("isDeleted", "==", false)
-//         .get();
-
-//     if (componentSnap.empty) {
-//         return {};
-//     }
-
-//     let components: Component[] = [];
-
-//     for (const doc of componentSnap.docs) {
-//         const comp = { id: doc.id, ...(doc.data() as Omit<Component, "id">) };
-
-//         if (comp.isDefault) {
-
-//             const newCompRef = db.collection("components").doc();
-//             const newComp: Component = {
-//                 ...comp,
-//                 id: newCompRef.id,
-//                 isDefault: false,
-//                 isDeleted: false,
-//                 groupId: groupId
-//             };
-
-//             await newCompRef.set(newComp);
-
-//             salaryComponent = salaryComponent.map((cid) =>
-//                 cid === comp.id ? newCompRef.id : cid
-//             );
-
-//             components.push(newComp);
-//         } else {
-//             components.push(comp);
-//         }
-//     }
-
-//     await structureRef.update({ salaryComponent });
-
-
-//     const groupedByType: Record<string, { count: number; components: Component[] }> = {};
-//     components.forEach((comp) => {
-//         const type = comp.type;
-//         if (!groupedByType[type]) {
-//             groupedByType[type] = { count: 0, components: [] };
-//         }
-//         groupedByType[type].components.push(comp);
-//         groupedByType[type].count++;
-//     });
-
-//     return groupedByType;
-// };
-
-// export const editStructure = async (id: string, update: Partial<SalaryStructure>) => {
-//     const structureRef = db.collection("salaryStructures").doc(id);
-//     const snap = await structureRef.get();
-
-//     if (!snap.exists) {
-//         throw new Error("Salary Structure not found");
-//     }
-
-//     await structureRef.update(update);
-
-//     const updatedSnap = await structureRef.get();
-//     return { id: updatedSnap.id, ...updatedSnap.data() } as SalaryStructure;
-// }
-
-// export const editComponent = async (id: string, update: Partial<Component>) => {
-//     const compRef = db.collection("components").doc(id);
-//     const compSnap = await compRef.get();
-
-//     if (!compSnap.exists) {
-//         throw new Error("Component not found");
-//     }
-
-//     const { id: _, groupId, isDefault, isDeleted, showOnPayslip, otherSetting, ...allowedUpdates } = update;
-
-//     await compRef.update(allowedUpdates);
-
-//     const updatedSnap = await compRef.get();
-//     return { id: updatedSnap.id, ...updatedSnap.data() } as Component;
-// } 
-
 import admin from '../../../firebase';
-import { Component, SalaryStructure } from '../module/payslip';
+import { Component, SalaryStructure } from '../models/payslip';
 import logger from '../../../utils/logger';
 const db = admin.firestore();
 
@@ -186,7 +18,8 @@ export const addStructure = async (structureData: SalaryStructure) => {
             ...structureData,
             id: structureRef.id,
             salaryComponent: defaultComponents,
-            isDeleted: false
+            isDeleted: false,
+            createdAt: Date.now(),
         };
 
         await structureRef.set(structure);
@@ -209,10 +42,11 @@ export const addComponent = async (data: Component, groupId: string) => {
             id: newCompRef.id,
             groupId,
             isDefault: false,
-            isDeleted: false
+            isDeleted: false,
+            createdAt: Date.now()
         };
 
-        const structureRef = db.collection("salaryStructures").doc(groupId);
+        const structureRef = salaryCollection.doc(groupId);
         await newCompRef.set(newComponent);
         await structureRef.update({
             salaryComponent: admin.firestore.FieldValue.arrayUnion(newComponent.id),
@@ -235,7 +69,8 @@ export const addDefaultComponent = async (baseComponent: Component) => {
             ...baseComponent,
             id: newCompRef.id,
             isDefault: true,
-            isDeleted: false
+            isDeleted: false,
+            createdAt: Date.now()
         };
 
         await newCompRef.set(newComponent);
@@ -356,7 +191,7 @@ export const editStructure = async (id: string, update: Partial<SalaryStructure>
             throw new Error("Salary Structure not found");
         }
 
-        await structureRef.update(update);
+        await structureRef.update({ ...update, updatedAt: Date.now() });
         const updatedSnap = await structureRef.get();
 
         logger.info(`Salary structure updated successfully`, { id });
@@ -380,7 +215,7 @@ export const editComponent = async (id: string, update: Partial<Component>) => {
         }
 
         const { id: _, groupId, isDefault, isDeleted, showOnPayslip, otherSetting, ...allowedUpdates } = update;
-        await compRef.update(allowedUpdates);
+        await compRef.update({ ...allowedUpdates, updatedAt: Date.now() });
 
         const updatedSnap = await compRef.get();
         logger.info(`Component updated successfully`, { id });
@@ -412,7 +247,7 @@ export const deleteComponent = async (id: string) => {
         }
 
         await componentRef.update({ isDeleted: true });
-        
+
         const structuresSnap = await db
             .collection("salaryStructures")
             .where("salaryComponent", "array-contains", id)
@@ -437,5 +272,123 @@ export const deleteComponent = async (id: string) => {
     } catch (error: any) {
         logger.error(`Error deleting component with ID ${id}: ${error.message}`);
         throw new Error(error.message || 'Failed to delete component');
+    }
+};
+
+export const deleteStructure = async (id: string) => {
+    try {
+        logger.info(`Deleting salary structure with ID: ${id}`);
+
+        const structureRef = salaryCollection.doc(id);
+        const snap = await structureRef.get();
+
+        if (!snap.exists) {
+            logger.error(`Salary structure not found with ID: ${id}`);
+            throw new Error(`Salary structure with ID ${id} does not exist`);
+        }
+
+        const structure = snap.data() as SalaryStructure;
+        logger.info(`Fetched salary structure: ${JSON.stringify(structure)}`);
+
+        const batch = db.batch();
+
+        if (structure.salaryComponent && structure.salaryComponent.length > 0) {
+            logger.info(
+                `Processing ${structure.salaryComponent.length} components for structure ${id}`
+            );
+
+            for (const compId of structure.salaryComponent) {
+                const compRef = componentCollection.doc(compId);
+                const compSnap = await compRef.get();
+
+                if (compSnap.exists) {
+                    const compData = compSnap.data();
+                    logger.info(`Checking component ${compId}: ${JSON.stringify(compData)}`);
+
+                    if (!compData?.isDefault) {
+                        batch.update(compRef, { isDeleted: true });
+                        logger.info(`Component ${compId} marked as deleted`);
+                    } else {
+                        logger.info(`Component ${compId} is default. Skipping delete`);
+                    }
+                } else {
+                    logger.warn(`Component ${compId} not found in DB`);
+                }
+            }
+        }
+
+        batch.update(structureRef, { isDeleted: true });
+        logger.info(`Marked salary structure ${id} as deleted`);
+
+        await batch.commit();
+        logger.info(`Batch commit successful for salary structure ${id}`);
+
+        return { success: true, message: "Salary structure deleted successfully" };
+    } catch (error: any) {
+        logger.error(`Error deleting salary structure with ID ${id}`, { error });
+        throw new Error(error.message || "Failed to delete salary structure");
+    }
+};
+
+export const getComponentsByGroupName = async (groupName: string) => {
+    try {
+        const structureSnap = await salaryCollection
+            .where("groupName", "==", groupName)
+            .limit(1)
+            .get();
+
+        if (structureSnap.empty) {
+            throw new Error(`No salary structure found for group ${groupName}`);
+        }
+
+        const structureDoc = structureSnap.docs[0];
+        const structureData = structureDoc.data();
+        const componentIds: string[] = structureData.salaryComponent || [];
+
+        if (!componentIds.length) {
+            return [];
+        }
+        const componentPromises = componentIds.map((id) => componentCollection.doc(id).get());
+        const componentSnaps = await Promise.all(componentPromises);
+
+        const components = componentSnaps
+            .filter((snap) => snap.exists)
+            .map((snap) => ({ id: snap.id, ...snap.data() }));
+
+        const grouped = components.reduce((acc, comp: any) => {
+            if (comp.isDeleted) return acc;
+
+            const type = comp.type || "OTHER";
+            if (!acc[type]) {
+                acc[type] = [];
+            }
+            acc[type].push({
+                name: comp.name,
+                code: comp.code,
+                value: comp.value,
+                amount: comp.testAmount,
+            });
+            return acc;
+        }, {} as Record<string, { name: string; code: string; value: string; amount: string }[]>);
+
+        return grouped;
+    } catch (error) {
+        logger.error(`Failed to fetch components for group ${groupName}`, { error });
+        throw error;
+    }
+};
+
+export const getStructureName = async () => {
+    try {
+        logger.info(`Fetching salary structures name`);
+        const snapshot = await salaryCollection.where("isDeleted", "==", false).get();
+
+        const groupNames = snapshot.docs.map(doc => doc.data().groupName);
+
+        logger.info(`Fetched salary structures names`, { count: groupNames.length });
+        return { groupName: groupNames }
+    } catch (error) {
+        logger.error(`Failed to fetch salary structures`, { error });
+        throw error;
     }
 };

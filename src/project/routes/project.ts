@@ -6,7 +6,7 @@ import { ProjectSchema, ResourceSchema } from "../models/validate";
 
 const route = express.Router()
 
-route.post('/project', authenticateFirebaseUser, validate(ProjectSchema), async (req, res) => {
+route.post('/create', authenticateFirebaseUser, validate(ProjectSchema), async (req, res) => {
   try {
     const project = await projectController.createProject(req.body);
     res.status(201).json(project);
@@ -16,7 +16,7 @@ route.post('/project', authenticateFirebaseUser, validate(ProjectSchema), async 
 
 });
 
-route.get('/project', authenticateFirebaseUser, async (req, res) => {
+route.get('/getAll', authenticateFirebaseUser, async (req, res) => {
   try {
     const project = await projectController.getAllProjects();
     res.json(project);
@@ -25,7 +25,7 @@ route.get('/project', authenticateFirebaseUser, async (req, res) => {
   }
 });
 
-route.get('/project/:id', authenticateFirebaseUser, async (req, res) => {
+route.get('/getproject/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const project = await projectController.getProject(req.params.id);
     res.json(project);
@@ -34,7 +34,7 @@ route.get('/project/:id', authenticateFirebaseUser, async (req, res) => {
   }
 });
 
-route.post('/project/:id', authenticateFirebaseUser, validate(ResourceSchema), async (req, res) => {
+route.post('/allocate/:id', authenticateFirebaseUser, validate(ResourceSchema), async (req, res) => {
   try {
     const project = await projectController.allocateEmployeeToProject(req.params.id, req.body);
     res.json(project);
@@ -43,7 +43,7 @@ route.post('/project/:id', authenticateFirebaseUser, validate(ResourceSchema), a
   }
 });
 
-route.patch('/project/:id', authenticateFirebaseUser, validate(ProjectSchema.partial()), async (req, res) => {
+route.patch('/edit/:id', authenticateFirebaseUser, validate(ProjectSchema.partial()), async (req, res) => {
   try {
     const project = await projectController.editProject(req.params.id, req.body);
     res.json(project);
@@ -52,7 +52,7 @@ route.patch('/project/:id', authenticateFirebaseUser, validate(ProjectSchema.par
   }
 });
 
-route.patch('/project/resources/:id', authenticateFirebaseUser, validate(ResourceSchema.partial()), async (req, res) => {
+route.patch('/resources/:id', authenticateFirebaseUser, validate(ResourceSchema.partial()), async (req, res) => {
   try {
     const project = await projectController.editResources(req.params.id, req.body);
     res.json(project);
@@ -61,7 +61,7 @@ route.patch('/project/resources/:id', authenticateFirebaseUser, validate(Resourc
   }
 });
 
-route.delete('/project/:id', authenticateFirebaseUser, async (req, res) => {
+route.delete('/delete/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const project = await projectController.deleteProject(req.params.id);
     res.json(project);
@@ -69,5 +69,15 @@ route.delete('/project/:id', authenticateFirebaseUser, async (req, res) => {
     res.status(500).json({ error: (error as Error).message });
   }
 });
+
+route.delete('/delete/resources/:id', authenticateFirebaseUser, async (req, res) => {
+  try {
+    const project = await projectController.deleteResources(req.params.id);
+    res.json(project);
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
 
 export default route;

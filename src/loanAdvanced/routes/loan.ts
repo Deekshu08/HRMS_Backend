@@ -6,7 +6,7 @@ import { cancelLoanSchema, createLoanSchema, updateLoanSchema } from "../models/
 
 const route = express.Router()
 
-route.post('/loan/:id', authenticateFirebaseUser, validate(createLoanSchema), async (req, res) => {
+route.post('/create/:id', authenticateFirebaseUser, validate(createLoanSchema), async (req, res) => {
   try {
     const bank = await loanController.createLoanRequest(req.params.id, req.body)
     res.status(201).json(bank);
@@ -15,7 +15,7 @@ route.post('/loan/:id', authenticateFirebaseUser, validate(createLoanSchema), as
   }
 })
 
-route.post('/approvedLoan/:id', authenticateFirebaseUser, validate(updateLoanSchema), async (req, res) => {
+route.post('/approvedLoan/:id', authenticateFirebaseUser ,async (req, res) => {
   try {
     const bank = await loanController.approvedLoan(req.params.id, req.body)
     res.status(200).json(bank);
@@ -34,7 +34,7 @@ route.post('/cancelLoan/:id', authenticateFirebaseUser, validate(cancelLoanSchem
   }
 })
 
-route.patch('/loan/:id', authenticateFirebaseUser, validate(updateLoanSchema), async (req, res) => {
+route.patch('/edit/:id', authenticateFirebaseUser, validate(updateLoanSchema), async (req, res) => {
   try {
     const bank = await loanController.editLoan(req.params.id, req.body)
     res.status(200).json(bank);
@@ -43,7 +43,7 @@ route.patch('/loan/:id', authenticateFirebaseUser, validate(updateLoanSchema), a
   }
 })
 
-route.get('/loan', authenticateFirebaseUser, async (req, res) => {
+route.get('/getAll', authenticateFirebaseUser, async (req, res) => {
   try {
     const limit = parseInt(req.query.limit as string) || 10;
     const page = parseInt(req.query.page as string) || 1;
@@ -65,7 +65,7 @@ route.get('/loan', authenticateFirebaseUser, async (req, res) => {
   }
 })
 
-route.get('/loan/:id', authenticateFirebaseUser, async (req, res) => {
+route.get('/get/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const id = req.params.id
     const loans = await loanController.getLoanById(id);
