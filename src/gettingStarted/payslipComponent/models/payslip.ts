@@ -16,7 +16,9 @@ export interface SalaryStructure{
     code:string,
     description:string,
     salaryComponent?:string[],
-    isDeleted:boolean
+    isDeleted:boolean,
+    createdAt?:number,
+    updatedAt?:number
 }
 
 
@@ -36,5 +38,7 @@ export interface Component{
     testAmount:string,
     isDeleted?:boolean,
     isDefault?:boolean,
+    createdAt?:number,
+    updatedAt?:number
 }
 

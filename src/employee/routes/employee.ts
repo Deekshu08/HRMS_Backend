@@ -1,6 +1,8 @@
 import express from "express";
 import * as employeeController from '../controller/employee';
+import * as payslipController from '../../gettingStarted/payslipComponent/controller/payslip';
 import * as loanController from '../../loanAdvanced/controller/loan'
+import * as attendanceController from '../../attendance/controller/attendance';
 import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFirebaseUser";
 import { BankDetailsSchema, changeStatusSchema, CreateEmployeeSchema, editGeneralInfoSchema, loginDetailsSchema, updateLoginDetailsSchema } from "../models/zodValidation/employee";
 import { Gender, Title } from "../models/employees/employee.general";
@@ -8,7 +10,7 @@ import { upload } from "../../utils/upload.middleware";
 import { validate } from "../../utils/validate";
 
 const route = express.Router()
-route.post('/employees', authenticateFirebaseUser, validate(CreateEmployeeSchema), async (req, res) => {
+route.post('/create', authenticateFirebaseUser, validate(CreateEmployeeSchema), async (req, res) => {
   try {
 
     let { title, firstName, lastName, email, gender, phone, joiningDate, department, designation, role, location, reportingManager, workingPattern, holidayGroup, ctc, payslipComponent } = req.body;
@@ -51,7 +53,7 @@ route.post('/employees', authenticateFirebaseUser, validate(CreateEmployeeSchema
   }
 });
 
-route.get('/employees', authenticateFirebaseUser, async (req, res) => {
+route.get('/getAll', authenticateFirebaseUser, async (req, res) => {
   try {
     const limit = parseInt(req.query.limit as string) || 10;
     const page = parseInt(req.query.page as string) || 1;
@@ -67,7 +69,7 @@ route.get('/employees', authenticateFirebaseUser, async (req, res) => {
   }
 });
 
-route.get('/employees/:id', authenticateFirebaseUser, async (req, res) => {
+route.get('/get/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const data = await employeeController.getEmployeeById(req.params.id);
     res.json(data);
@@ -76,7 +78,7 @@ route.get('/employees/:id', authenticateFirebaseUser, async (req, res) => {
   }
 });
 
-route.patch('/employees/status/:id', authenticateFirebaseUser, validate(changeStatusSchema), async (req, res) => {
+route.patch('/status/:id', authenticateFirebaseUser, validate(changeStatusSchema), async (req, res) => {
   try {
     const status = req.body
     const data = await employeeController.changeStatus(req.params.id, status);
@@ -86,16 +88,16 @@ route.patch('/employees/status/:id', authenticateFirebaseUser, validate(changeSt
   }
 })
 
-route.delete('/employees/:id', authenticateFirebaseUser, async (req, res) => {
+route.delete('/delete/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const data = await employeeController.deleteEmployee(req.params.id);
-    res.status(204).json(data);
+    res.status(200).json(data);
   } catch (err) {
     res.status(404).json({ error: (err as Error).message });
   }
 })
 
-route.patch('/employees/general/:id', authenticateFirebaseUser, validate(editGeneralInfoSchema), async (req, res) => {
+route.patch('/general/:id', authenticateFirebaseUser, validate(editGeneralInfoSchema), async (req, res) => {
   try {
     const data = req.body
     const updated = await employeeController.editGeneralInfo(req.params.id, data);
@@ -105,7 +107,7 @@ route.patch('/employees/general/:id', authenticateFirebaseUser, validate(editGen
   }
 });
 
-route.patch('/employees/general/login-details/:id', authenticateFirebaseUser, validate(updateLoginDetailsSchema), async (req, res) => {
+route.patch('/general/login-details/:id', authenticateFirebaseUser, validate(updateLoginDetailsSchema), async (req, res) => {
   try {
     const data = req.body
     const updated = await employeeController.editLoginDetails(req.params.id, data);
@@ -115,7 +117,7 @@ route.patch('/employees/general/login-details/:id', authenticateFirebaseUser, va
   }
 });
 
-route.post('/employees/general/login-details/:id', authenticateFirebaseUser, validate(loginDetailsSchema), async (req, res) => {
+route.post('/general/login-details/:id', authenticateFirebaseUser, validate(loginDetailsSchema), async (req, res) => {
   try {
     const data = req.body
     const updated = await employeeController.addLoginDetails(req.params.id, data);
@@ -125,7 +127,7 @@ route.post('/employees/general/login-details/:id', authenticateFirebaseUser, val
   }
 })
 
-route.patch('/employees/professional/:id', authenticateFirebaseUser, async (req, res) => {
+route.patch('/professional/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const updated = await employeeController.editProfessionalInfo(req.params.id, req.body);
     res.status(200).json(updated);
@@ -134,7 +136,7 @@ route.patch('/employees/professional/:id', authenticateFirebaseUser, async (req,
   }
 });
 
-route.post('/employees/bank/:id', authenticateFirebaseUser, async (req, res) => {
+route.post('/bank/:id', authenticateFirebaseUser, async (req, res) => {
   const id = req.params.id;
   const data = req.body;
 
@@ -156,7 +158,7 @@ route.post('/employees/bank/:id', authenticateFirebaseUser, async (req, res) => 
 
 })
 
-route.patch('/employees/bank/:id', authenticateFirebaseUser, async (req, res) => {
+route.patch('/bank/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const updated = await employeeController.editBankDetails(req.params.id, req.body);
     res.status(200).json(updated);
@@ -165,7 +167,7 @@ route.patch('/employees/bank/:id', authenticateFirebaseUser, async (req, res) =>
   }
 });
 
-route.get('/employees/all/:code', authenticateFirebaseUser, async (req, res) => {
+route.get('/all/:code', authenticateFirebaseUser, async (req, res) => {
   try {
     const data = await employeeController.getCompleteEmployeeDetailsByCode(req.params.code);
     res.json(data);
@@ -174,7 +176,7 @@ route.get('/employees/all/:code', authenticateFirebaseUser, async (req, res) => 
   }
 })
 
-route.post('/employees/loan/:id', authenticateFirebaseUser, async (req, res) => {
+route.post('/loan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const bank = await loanController.createLoanRequest(req.params.id, req.body)
     res.status(201).json(bank);
@@ -183,7 +185,7 @@ route.post('/employees/loan/:id', authenticateFirebaseUser, async (req, res) => 
   }
 })
 
-route.post('/employees/approvedLoan/:id', authenticateFirebaseUser, async (req, res) => {
+route.post('/approvedLoan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const bank = await loanController.approvedLoan(req.params.id, req.body)
     res.status(201).json(bank);
@@ -192,7 +194,7 @@ route.post('/employees/approvedLoan/:id', authenticateFirebaseUser, async (req, 
   }
 })
 
-route.post('/employees/cancelLoan/:id', authenticateFirebaseUser, async (req, res) => {
+route.post('/cancelLoan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const { cancelReason } = req.body;
     const bank = await loanController.cancelLoan(req.params.id, cancelReason)
@@ -202,7 +204,7 @@ route.post('/employees/cancelLoan/:id', authenticateFirebaseUser, async (req, re
   }
 })
 
-route.patch('/employees/loan/:id', authenticateFirebaseUser, async (req, res) => {
+route.patch('/loan/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const bank = await loanController.editLoan(req.params.id, req.body)
     res.status(201).json(bank);
@@ -211,7 +213,7 @@ route.patch('/employees/loan/:id', authenticateFirebaseUser, async (req, res) =>
   }
 })
 
-route.post('/employees/proviousJob/:id', authenticateFirebaseUser, async (req, res) => {
+route.post('/proviousJob/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const bank = await employeeController.addPreviousJob(req.params.id, req.body)
     res.status(201).json(bank);
@@ -220,7 +222,7 @@ route.post('/employees/proviousJob/:id', authenticateFirebaseUser, async (req, r
   }
 })
 
-route.patch('/employees/proviousJob/:id', authenticateFirebaseUser, async (req, res) => {
+route.patch('/proviousJob/:id', authenticateFirebaseUser, async (req, res) => {
   try {
     const bank = await employeeController.editPreviousJob(req.params.id, req.body)
     res.status(201).json(bank);
@@ -229,7 +231,7 @@ route.patch('/employees/proviousJob/:id', authenticateFirebaseUser, async (req, 
   }
 })
 
-route.post('/employees/upload-pic/:id', authenticateFirebaseUser, upload.single('file'), async (req, res) => {
+route.post('/upload-pic/:id', authenticateFirebaseUser, upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' });
@@ -240,5 +242,39 @@ route.post('/employees/upload-pic/:id', authenticateFirebaseUser, upload.single(
     res.status(400).json({ error: (error as Error).message });
   }
 })
+
+route.get('/component/:groupname', authenticateFirebaseUser, async (req, res) => {
+    try {
+        const components = await payslipController.getComponentsByGroupName(req.params.groupname)
+        res.json(components);
+    }
+    catch (error) {
+        res.status(400).json({ error: (error as Error).message });
+
+    }
+})
+
+route.patch('/edit/attendance/:code', authenticateFirebaseUser, async (req, res) => {
+    try {
+        const { year, date, status } = req.body
+        const code = req.params.code
+        const attendance = await attendanceController.editAttendance(code, status, year, date);
+        res.status(201).json(attendance);
+    } catch (error) {
+        res.status(500).json({ error: (error as Error).message });
+    }
+});
+
+route.get('/getMonthly/:code', authenticateFirebaseUser, async (req, res) => {
+    try {
+        const { year, month } = req.body
+        const code = req.params.code
+        const attendance = await attendanceController.montlyAttendance(code, year, month);
+        res.status(200).json(attendance);
+    } catch (error) {
+        res.status(500).json({ error: (error as Error).message });
+    }
+});
+
 
 export default route;

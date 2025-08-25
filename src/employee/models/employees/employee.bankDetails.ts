@@ -1,6 +1,6 @@
 export enum AccountType{
-    SAVING='saving',
-    CURRENT='current'
+    SAVING='Saving',
+    CURRENT='Current'
 }
 export interface BankDetails{
     id?:string,

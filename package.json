@@ -23,7 +23,9 @@
     "winston": "^3.17.0",
     "lodash": "^4.17.21",
     "zod": "^4.0.17",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "sharp": "^0.34.3",
+    "mathjs": "^14.6.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

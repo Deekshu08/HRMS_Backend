@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AccountType } from '../employees/employee.bankDetails';
 import { Gender, MaritalStatus, Status, Title } from '../employees/employee.general';
 
-const AccountTypeEnum = z.nativeEnum(AccountType);
+const AccountTypeEnum = z.enum(["Saving", "Current","saving","current"]);
 export const GenderEnum =z.nativeEnum(Gender)
 // export const GenderEnum = z.enum(["Male", "Female"]);
 // export const TitleEnum = z.enum(["MR", "MRS", "MS"]);
@@ -89,8 +89,7 @@ export const editGeneralInfoSchema = z.object({
   adharNum: z.string().optional(),
   currentAddress: AddressSchema.optional(),
   permanentAddress: AddressSchema.optional(),
-  experience: z.number().optional(),
-  loginDetails: LoginDetailsSchema.optional()
+  experience: z.number().optional()
 });
 
 

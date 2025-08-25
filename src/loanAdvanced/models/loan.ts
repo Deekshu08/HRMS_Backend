@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase-admin/firestore"
+
 export enum LoanStatus{
     PENDING='pending',
     APPROVED='approved',
@@ -22,5 +24,7 @@ export interface Loan{
     note?:string,
     activity?:string[],
     cancelReason?:string,
-    isDeleted?:boolean
+    isDeleted?:boolean,
+    createdAt?:number,
+    updatedAt?:number
 }

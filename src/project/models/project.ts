@@ -15,5 +15,7 @@ export interface Project{
     status:ProjectStatus,
     teamMember?:number,
     resources?:string[],
-    isDeleted?:boolean
+    isDeleted?:boolean,
+    createdAt?:number,
+    updatedAt?:number
 }

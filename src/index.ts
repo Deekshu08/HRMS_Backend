@@ -24,6 +24,7 @@ import employeeRoutes from './employee/routes/employee'
 import projectRoutes from './project/routes/project'
 import loanRoutes from './loanAdvanced/routes/loan'
 import componentRoutes from './gettingStarted/payslipComponent/routes/payslip'
+import attendanceRoutes from './attendance/routes/attendance'
 dotenv.config();
 
 const app = express();
@@ -49,13 +50,14 @@ app.use("/api/webCheckinSettings", webCheckinSettingsRoutes);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/dsr", dsrRoutes);
 app.use("/api/leaveRequest", leaveRequestRoutes);
+app.use('/employees', employeeRoutes)
+app.use('/project', projectRoutes)
+app.use('/loan', loanRoutes)
+app.use('/attendance', attendanceRoutes)
 app.use("/api/ratingScale", ratingScaleRoutes);
 app.use("/api/ratingCriteria", ratingCriteriaRoutes);
 app.use("/api/records", recordRoutes);
 app.use("/api/ratings", ratingRoutes);
-app.use('/',employeeRoutes)
-app.use('/',projectRoutes)
-app.use('/',loanRoutes)
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");

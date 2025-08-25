@@ -9,5 +9,7 @@ export interface Resources{
     allocatedtill:string,
     hoursLogged:number,
     experience:number,
-    isDeleted:boolean 
+    isDeleted:boolean,
+    createdAt?:number,
+    updatedAt?:number
 }
