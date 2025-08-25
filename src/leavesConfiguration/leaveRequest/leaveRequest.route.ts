@@ -28,7 +28,7 @@ router.put(
   "/update/:id",
   authenticateFirebaseUser,
   authorizeRole1([UserRole.SUPER_ADMIN, UserRole.ADMIN]),
-  validateBody(["myApprovalStatus", "finalApprovalStatus"]),
+  validateBody(["myApprovalStatus"]),
   modifyLeaveRequest
 );
 

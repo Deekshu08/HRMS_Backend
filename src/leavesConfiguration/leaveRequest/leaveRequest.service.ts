@@ -26,6 +26,7 @@ export const createLeaveRequest = async (req: Request): Promise<string> => {
       leaveType,
       reason,
       leaveBalances,
+      uploadedDocument,
     } = req.body;
 
     // Validate required fields
@@ -71,6 +72,7 @@ export const createLeaveRequest = async (req: Request): Promise<string> => {
       myApprovalStatus: ApprovalStatus.Pending,
       finalApprovalStatus: ApprovalStatus.Pending,
       duration: duration,
+      uploadedDocument,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -99,86 +101,35 @@ export const createLeaveRequest = async (req: Request): Promise<string> => {
 /**
  * Get all leave requests
  */
-// export const getLeaveRequests = async (filters?: {
-//   empCode?: string;
-//   leaveType?: LeaveType;
-//   finalApprovalStatus?: ApprovalStatus;
-//   department?: string;
-// }): Promise<LeaveRequest[]> => {
-//   let query: FirebaseFirestore.Query = leaveRequestCollection;
-
-//   if (filters?.empCode) {
-//     query = query.where("empCode", "==", filters.empCode);
-//   }
-
-//   if (filters?.leaveType) {
-//     query = query.where("leaveType", "==", filters.leaveType);
-//   }
-
-//   if (filters?.finalApprovalStatus) {
-//     query = query.where(
-//       "finalApprovalStatus",
-//       "==",
-//       filters.finalApprovalStatus
-//     );
-//   }
-
-//   if (filters?.department) {
-//     query = query.where("department", "==", filters.department);
-//   }
-
-//   try {
-//     const snapshot = await query.get();
-//     const leaveReq = snapshot.docs.map((doc) => ({
-//       id: doc.id,
-//       ...doc.data(),
-//     })) as LeaveRequest[];
-
-//     leaveReq.sort((a, b) => {
-//       const appliedOnDiff =
-//         new Date(b.appliedOn || "").getTime() -
-//         new Date(a.appliedOn || "").getTime();
-
-//       if (appliedOnDiff === 0) {
-//         return (
-//           new Date(b.createdAt || "").getTime() -
-//           new Date(a.createdAt || "").getTime()
-//         );
-//       }
-
-//       return appliedOnDiff;
-//     });
-
-//     return leaveReq;
-//   } catch (error) {
-//     logger.error("Error fetching leave requests:", error);
-//     throw error;
-//   }
-// };
-
-export const getLeaveRequestsWithBalance = async (filters?: {
+export const getLeaveRequests = async (filters?: {
   empCode?: string;
   leaveType?: LeaveType;
   finalApprovalStatus?: ApprovalStatus;
   department?: string;
-}) => {
+}): Promise<LeaveRequest[]> => {
   let query: FirebaseFirestore.Query = leaveRequestCollection;
 
-  // filters lagao
-  if (filters?.empCode) query = query.where("empCode", "==", filters.empCode);
-  if (filters?.leaveType)
+  if (filters?.empCode) {
+    query = query.where("empCode", "==", filters.empCode);
+  }
+
+  if (filters?.leaveType) {
     query = query.where("leaveType", "==", filters.leaveType);
-  if (filters?.finalApprovalStatus)
+  }
+
+  if (filters?.finalApprovalStatus) {
     query = query.where(
       "finalApprovalStatus",
       "==",
       filters.finalApprovalStatus
     );
-  if (filters?.department)
+  }
+
+  if (filters?.department) {
     query = query.where("department", "==", filters.department);
+  }
 
   try {
-    // Pehle leave requests nikaalo
     const snapshot = await query.get();
     const leaveRequests = snapshot.docs.map((doc) => ({
       id: doc.id,
@@ -206,23 +157,24 @@ export const getLeaveRequestsWithBalance = async (filters?: {
       leaveBalance: balancesMap[req.empCode]?.leaveBalances || {},
     }));
 
-    // Sorting (same as before)
     mergedData.sort((a, b) => {
       const appliedOnDiff =
         new Date(b.appliedOn || "").getTime() -
         new Date(a.appliedOn || "").getTime();
+
       if (appliedOnDiff === 0) {
         return (
           new Date(b.createdAt || "").getTime() -
           new Date(a.createdAt || "").getTime()
         );
       }
+
       return appliedOnDiff;
     });
 
     return mergedData;
   } catch (error) {
-    logger.error("Error fetching leave requests with balance:", error);
+    logger.error("Error fetching leave requests:", error);
     throw error;
   }
 };
@@ -245,17 +197,8 @@ export const updateLeaveRequestStatus = async (
     if (!docSnap.exists) {
       throw new Error("Leave request not found");
     }
+
     const existing = docSnap.data() as LeaveRequest;
-
-    // Decline reason validation (either myApprovalStatus or finalApprovalStatus)
-    if (
-      (updates.myApprovalStatus === ApprovalStatus.Declined ||
-        updates.finalApprovalStatus === ApprovalStatus.Declined) &&
-      !updates.declineReason?.trim()
-    ) {
-      throw new Error("Decline reason is required when rejecting");
-    }
-
     // Update leave balances if approved
     if (updates.finalApprovalStatus === ApprovalStatus.Approved) {
       await adjustLeaveBalance(
@@ -300,6 +243,9 @@ export const adjustLeaveBalance = async (
   }
 
   // Deduct leave days
+  if(days>record.leaveBalances[leaveType]!.balance){
+    throw new Error(`Insufficient balance found for leave type: ${leaveType}`);
+  }
   record.leaveBalances[leaveType]!.leaveTaken += days;
   record.leaveBalances[leaveType]!.balance =
     record.leaveBalances[leaveType]!.allowedLeave -
