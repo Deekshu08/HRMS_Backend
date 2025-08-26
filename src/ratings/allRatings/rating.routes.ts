@@ -5,18 +5,31 @@ import {
   updateEmployeeProjectScoresController,
 } from "./rating.controller";
 import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFirebaseUser";
+import { validateBody } from "../../auth/middlewares/validateBody";
 
 const router = Router();
 
-// POST → Add Bulk Ratings
-router.post("/create", authenticateFirebaseUser, addBulkRatingsController);
+router.post(
+  "/create",
+  authenticateFirebaseUser,
+  validateBody([
+    "empName",
+    "code",
+    "department",
+    "designation",
+    "yearOfExperience",
+    "year",
+    "ratings",
+  ]),
+  addBulkRatingsController
+);
 
-// GET → Fetch Employee Ratings with Merge
 router.get("/get", authenticateFirebaseUser, getEmployeeRatingsController);
 
 router.put(
   "/update",
   authenticateFirebaseUser,
+  validateBody(["employeeId", "year", "month", "projectName", "scores"]),
   updateEmployeeProjectScoresController
 );
 
