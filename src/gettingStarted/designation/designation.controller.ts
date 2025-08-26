@@ -49,20 +49,6 @@ export const addDesignation = async (req: Request, res: Response) => {
   }
 };
 
-// export const fetchDesignations = async (_req: Request, res: Response) => {
-//   try {
-//     const designations = await getAllDesignations();
-//     logger.info(`Fetched ${designations.length} designations`);
-//     return res.status(200).json(designations);
-//   } catch (error: any) {
-//     logger.error(`Fetch Designations Error: ${error.message}`);
-//     return res.status(500).json({
-//       message: "Failed to fetch designations",
-//       error: error.message || "Internal Server Error",
-//     });
-//   }
-// };
-
 export const fetchDesignations = async (req: Request, res: Response) => {
   try {
     const { department } = req.query;

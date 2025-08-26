@@ -27,10 +27,10 @@ export const addHoliday = async (req: Request, res: Response) => {
     };
 
     const id = await createHoliday(newHoliday);
-    logger.info(`Holiday created by UID: ${req.user.uid}, ID: ${id}`);
+    logger.info(`HolidayCalendar created by UID: ${req.user.uid}, ID: ${id}`);
     return res.status(201).json({ message: "Holiday created", id });
   } catch (error: any) {
-    logger.error(`Failed to create holiday: ${error.message}`);
+    logger.error(`Failed to create holiday calendar: ${error.message}`);
     return res
       .status(500)
       .json({ message: "Failed to create holiday", error: error.message });

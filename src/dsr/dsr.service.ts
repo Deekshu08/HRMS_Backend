@@ -67,8 +67,3 @@ export const updateDSRById = async (id: string, data: Partial<DSR>) => {
 
   return { id };
 };
-
-// export const deleteDSRById = async (id: string) => {
-//   await dsrCollection.doc(id).delete();
-//   return { id };
-// };

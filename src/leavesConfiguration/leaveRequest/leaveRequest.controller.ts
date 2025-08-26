@@ -11,6 +11,9 @@ import logger from "../../utils/logger";
 export const addLeaveRequest = async (req: Request, res: Response) => {
   try {
     const id = await createLeaveRequest(req);
+    logger.info(
+      `Leave request created successfully | ID: ${id} | By: ${req.user?.uid}`
+    );
     return res.status(201).json({
       message: "Leave request created successfully",
       id,
@@ -38,7 +41,11 @@ export const fetchLeaveRequests = async (req: Request, res: Response) => {
     if (department) filters.department = String(department);
 
     const result = await getLeaveRequests(filters);
-
+    logger.info(
+      `Fetched leave requests successfully | Filters: ${JSON.stringify(
+        filters
+      )} | Count: ${result.length}`
+    );
     return res.status(200).json({
       message: "Leave requests fetched successfully",
       data: result,
@@ -61,9 +68,12 @@ export const modifyLeaveRequest = async (req: Request, res: Response) => {
 
     // Validation: Decline reason is required if rejected
     if (
-      (myApprovalStatus === ApprovalStatus.Declined) &&
+      myApprovalStatus === ApprovalStatus.Declined &&
       !declineReason?.trim()
     ) {
+      logger.warn(
+        `Decline reason missing for leave request rejection | ID: ${id}`
+      );
       return res
         .status(400)
         .json({ error: "Decline reason is required when rejecting" });
@@ -79,20 +89,24 @@ export const modifyLeaveRequest = async (req: Request, res: Response) => {
       finalApprovalStatus: myApprovalStatus,
     };
 
-    if (
-      (myApprovalStatus === ApprovalStatus.Declined) &&
-      declineReason
-    ) {
+    if (myApprovalStatus === ApprovalStatus.Declined && declineReason) {
       updates.declineReason = declineReason.trim();
     }
 
     await updateLeaveRequestStatus(id, updates);
-
+    logger.info(
+      `Leave request updated successfully | ID: ${id} | Status: ${myApprovalStatus}`
+    );
     return res
       .status(200)
       .json({ message: "Leave request updated successfully", id });
-  } catch (error) {
+  } catch (error: any) {
     logger.error("Error updating leave request:", error);
+    if (
+      error.message.includes("Insufficient balance")
+    ) {
+      return res.status(400).json({ message: error.message });
+    }
     return res.status(500).json({
       error: (error as Error).message || "Failed to update leave request",
     });

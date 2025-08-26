@@ -22,24 +22,6 @@ export const createDesignation = async (
   }
 };
 
-// export const getAllDesignations = async (): Promise<Designation[]> => {
-//   try {
-//     const snapshot = await collection.get();
-//     if (snapshot.empty) {
-//       logger.warn("Firestore: No designations found");
-//       return [];
-//     }
-//     logger.info(`Firestore: Fetched ${snapshot.size} designations`);
-//     return snapshot.docs.map((doc) => ({
-//       id: doc.id,
-//       ...(doc.data() as Designation),
-//     }));
-//   } catch (error: any) {
-//     logger.error(`Firestore Fetch Error: ${error.message}`);
-//     throw new Error("Failed to fetch designations");
-//   }
-// };
-
 export const getAllDesignations = async (
   departmentFilter?: string
 ): Promise<Designation[]> => {
