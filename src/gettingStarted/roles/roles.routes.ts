@@ -8,6 +8,7 @@ import {
   updateRoleHandler,
 } from "./roles.controller";
 import { validateBody } from "../../auth/middlewares/validateBody";
+import { authorizeRole1 } from "../../auth/middlewares/authorizeRole";
 
 const router = Router();
 
@@ -23,7 +24,8 @@ router.get("/get", authenticateFirebaseUser, fetchRoles);
 router.put(
   "/update/:id",
   authenticateFirebaseUser,
-  validateBody(["roleName", "code", "description", "status", "permissions"]),
+  authorizeRole1,
+  validateBody(["roleName", "code", "description", "permissions"]),
   updateRoleHandler
 );
 

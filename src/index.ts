@@ -19,6 +19,8 @@ import ratingCriteriaRoutes from "./ratings/ratingCriteriaScale/criteria/criteri
 import recordRoutes from "./ratings/records/records.routes";
 import ratingRoutes from "./ratings/allRatings/rating.routes";
 import payrollConfigurationRoutes from "./gettingStarted/payrollConfiguration/payrollConfiguration.route";
+import eventNotificationRoutes from "./dashboard/eventNotification/eventNotification.route";
+import totalCountRoutes from "./dashboard/totalCounts/totalCount.routes";
 import cors from "cors";
 import helmet from "helmet";
 import reportRoutes from "./report/routes/report";
@@ -70,6 +72,8 @@ cron.schedule("* * * * *", async () => {
   console.log("Job is running every minute");
 });
 app.use("/api/payrollConfiguration", payrollConfigurationRoutes);
+app.use("/api/eventNotification", eventNotificationRoutes);
+app.use("/api/totalCounts", totalCountRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");

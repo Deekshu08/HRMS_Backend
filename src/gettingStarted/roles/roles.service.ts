@@ -15,6 +15,14 @@ export const getAllRoles = async (): Promise<Role[]> => {
   return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Role) }));
 };
 
+// new function to get by id
+export const getRoleById = async (id: string): Promise<Role | null> => {
+  const docRef = collection.doc(id);
+  const doc = await docRef.get();
+  if (!doc.exists) return null;
+  return { roleId: doc.id, ...(doc.data() as Role) };
+};
+
 export const updateRole = async (
   id: string,
   updates: Partial<Role>
