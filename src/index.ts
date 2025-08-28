@@ -25,6 +25,10 @@ import projectRoutes from './project/routes/project'
 import loanRoutes from './loanAdvanced/routes/loan'
 import componentRoutes from './gettingStarted/payslipComponent/routes/payslip'
 import attendanceRoutes from './attendance/routes/attendance'
+import reportRoutes from "./report/routes/report";
+import cron from "node-cron";
+import { runScheduledJobs } from "../src/report/controller/job";
+
 dotenv.config();
 
 const app = express();
@@ -58,6 +62,12 @@ app.use("/api/ratingScale", ratingScaleRoutes);
 app.use("/api/ratingCriteria", ratingCriteriaRoutes);
 app.use("/api/records", recordRoutes);
 app.use("/api/ratings", ratingRoutes);
+app.use("/report", reportRoutes);
+
+cron.schedule("* * * * *", async () => {
+  await runScheduledJobs();
+  console.log("Job is running every minute");
+});
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");

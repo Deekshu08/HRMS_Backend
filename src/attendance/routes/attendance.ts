@@ -83,11 +83,11 @@ route.patch('/edit/:code', authenticateFirebaseUser, async (req, res) => {
     }
 });
 
-route.get('/getMonthly/:code', authenticateFirebaseUser, async (req, res) => {
+route.get('/getMonthly/:code/:year/:month', authenticateFirebaseUser, async (req, res) => {
     try {
-        const { year, month } = req.body
-        const code = req.params.code
-        const attendance = await attendanceController.montlyAttendance(code, year, month);
+        const { code } = req.params
+        const { year, month } = req.query
+        const attendance = await attendanceController.montlyAttendance(code, Number(year), Number(month));
         res.status(200).json(attendance);
     } catch (error) {
         res.status(500).json({ error: (error as Error).message });

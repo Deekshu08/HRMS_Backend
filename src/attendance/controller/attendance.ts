@@ -74,6 +74,8 @@ export const addAttendance = async (records: any[]) => {
         empCode: String(empCode),
         status,
         hours: hours,
+        inTime: inTime,
+        outTime: outTime,
         date: parsedDate,
         year: parsedDate.getFullYear(),
         createdAt: Date.now()

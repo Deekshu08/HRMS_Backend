@@ -42,13 +42,13 @@ export const getProject = async (id: string) => {
     }
 
     logger.info(`Fetching resources for project: ${id}`);
-    const resourceEmpCodes: string[] = projectData.resources || [];
+    const resourceIds: string[] = projectData.resources || [];
 
-    const resourcePromises = resourceEmpCodes.map(async (empCode) => {
+    const resourcePromises = resourceIds.map(async (id) => {
       const snap = await db
         .collection('resources')
         .where('isDeleted', '==', false)
-        .where('empCode', '==', empCode)
+        .where('id', '==', id)
         .limit(1)
         .get();
 
