@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { AccountType } from '../employees/employee.bankDetails';
 import { Gender, MaritalStatus, Status, Title } from '../employees/employee.general';
 
-const AccountTypeEnum = z.enum(["Saving", "Current","saving","current"]);
-export const GenderEnum =z.nativeEnum(Gender)
+const AccountTypeEnum = z.enum(["Saving", "Current", "saving", "current"]);
+export const GenderEnum = z.nativeEnum(Gender)
 // export const GenderEnum = z.enum(["Male", "Female"]);
 // export const TitleEnum = z.enum(["MR", "MRS", "MS"]);
-export const TitleEnum=z.nativeEnum(Title)
+export const TitleEnum = z.nativeEnum(Title)
 export const ChangeStatus = z.enum(["Active", "Inactive", "active", "inactive"]);
 
 export const StatusEnum = z.nativeEnum(Status);
@@ -58,7 +58,8 @@ export const CreateEmployeeSchema = z.object({
   workingPattern: z.string().optional(),
   holidayGroup: z.string().optional(),
   ctc: z.string().min(4, "ctc at least 4 digits"),
-  payslipComponent: z.any().optional()
+  payslipComponent: z.any().optional(),
+  leaveType: z.string().optional()
 });
 
 export const BankDetailsSchema = z.object({

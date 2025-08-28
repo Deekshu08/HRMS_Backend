@@ -16,6 +16,8 @@ export interface Attendance {
     date: Date | Timestamp,
     year: number,
     hours?: number,
+    inTime?: string,
+    outTime?: string,
     leaveType?: string,
     createdAt?: number,
     updatedAt?: number

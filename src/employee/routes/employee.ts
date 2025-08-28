@@ -13,16 +13,15 @@ const route = express.Router()
 route.post('/create', authenticateFirebaseUser, validate(CreateEmployeeSchema), async (req, res) => {
   try {
 
-    let { title, firstName, lastName, email, gender, phone, joiningDate, department, designation, role, location, reportingManager, workingPattern, holidayGroup, ctc, payslipComponent } = req.body;
+    let { title, firstName, lastName, email, gender, phone, joiningDate, department, designation, role, location, reportingManager, workingPattern, holidayGroup, ctc, payslipComponent, leaveType } = req.body;
 
     console.log("done....")
-    const empCode = await employeeController.generateEmpId();
+    
     if (!lastName) {
       lastName = firstName;
     }
 
     const generalData = {
-      empCode,
       name: {
         title: title as Title,
         first: firstName.trim(),
@@ -42,7 +41,7 @@ route.post('/create', authenticateFirebaseUser, validate(CreateEmployeeSchema), 
       reportingManager, holidayGroup,
       workWeek: workingPattern,
       ctcAnnual: ctc, role,
-      payslipComponent
+      payslipComponent, leaveType
     };
 
     const employee = await employeeController.addEmployee(generalData, professionalData);
@@ -126,6 +125,26 @@ route.post('/general/login-details/:id', authenticateFirebaseUser, validate(logi
     res.status(400).json({ error: (error as Error).message });
   }
 })
+
+route.post('/pf/:id', authenticateFirebaseUser, async (req, res) => {
+  try {
+    const data = req.body
+    const updated = await employeeController.addPFData(req.params.id, data);
+    res.status(201).json(updated);
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
+  }
+})
+
+route.patch('/pf/:id', authenticateFirebaseUser, async (req, res) => {
+  try {
+    const data = req.body
+    const updated = await employeeController.editPFData(req.params.id, data);
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
+  }
+});
 
 route.patch('/professional/:id', authenticateFirebaseUser, async (req, res) => {
   try {
@@ -244,37 +263,127 @@ route.post('/upload-pic/:id', authenticateFirebaseUser, upload.single('file'), a
 })
 
 route.get('/component/:groupname', authenticateFirebaseUser, async (req, res) => {
-    try {
-        const components = await payslipController.getComponentsByGroupName(req.params.groupname)
-        res.json(components);
-    }
-    catch (error) {
-        res.status(400).json({ error: (error as Error).message });
+  try {
+    const components = await payslipController.getComponentsByGroupName(req.params.groupname)
+    res.json(components);
+  }
+  catch (error) {
+    res.status(400).json({ error: (error as Error).message });
 
-    }
+  }
 })
 
 route.patch('/edit/attendance/:code', authenticateFirebaseUser, async (req, res) => {
-    try {
-        const { year, date, status } = req.body
-        const code = req.params.code
-        const attendance = await attendanceController.editAttendance(code, status, year, date);
-        res.status(201).json(attendance);
-    } catch (error) {
-        res.status(500).json({ error: (error as Error).message });
-    }
+  try {
+    const { year, date, status } = req.body
+    const code = req.params.code
+    const attendance = await attendanceController.editAttendance(code, status, year, date);
+    res.status(201).json(attendance);
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
 });
 
 route.get('/getMonthly/:code', authenticateFirebaseUser, async (req, res) => {
-    try {
-        const { year, month } = req.body
-        const code = req.params.code
-        const attendance = await attendanceController.montlyAttendance(code, year, month);
-        res.status(200).json(attendance);
-    } catch (error) {
-        res.status(500).json({ error: (error as Error).message });
-    }
+  try {
+    const { code } = req.params
+    const { year, month } = req.query
+    const attendance = await attendanceController.montlyAttendance(code, Number(year), Number(month));
+    res.status(200).json(attendance);
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
 });
 
+route.get('/getYearly/:year/:code', authenticateFirebaseUser, async (req, res) => {
+  try {
+    const { year, code } = req.params
+    const attendance = await attendanceController.getEmployeeAttendance(code, Number(year));
+    res.status(200).json(attendance);
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+route.post('/sendEmail/:code', authenticateFirebaseUser, async (req, res) => {
+  try {
+    const code = req.params.code
+    await employeeController.sendEmailLoginDetails(code);
+    res.status(200).json({ message: 'Email sent successfully' });
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+route.post('/upload/create', authenticateFirebaseUser, async (req, res) => {
+  try {
+    const employees = Array.isArray(req.body) ? req.body : [req.body];
+
+    const createdEmployees = [];
+
+    for (const emp of employees) {
+      let {
+        title, firstName, lastName, email, gender, phone, joiningDate,
+        department, designation, role, location, reportingManager,
+        workingPattern, holidayGroup, ctc, payslipComponent, leaveType
+      } = emp;
+
+      if (!lastName) {
+        lastName = firstName;
+      }
+
+      const generalData = {
+        name: {
+          title: title as Title,
+          first: firstName.trim(),
+          last: lastName.trim()
+        },
+        primaryEmail: email,
+        gender: gender as Gender,
+        phoneNum: {
+          code: "+91",
+          num: phone
+        }
+      };
+
+      const professionalData = {
+        joiningDate,
+        department,
+        designation,
+        location,
+        reportingManager,
+        holidayGroup,
+        workWeek: workingPattern,
+        ctcAnnual: ctc,
+        role,
+        payslipComponent,
+        leaveType
+      };
+
+      try {
+
+        const employee = await employeeController.addEmployee(generalData, professionalData);
+        createdEmployees.push({
+          status: "success",
+          code: 201,
+          email: generalData.primaryEmail,
+          ...employee
+        });
+      } catch (err: any) {
+        createdEmployees.push({
+          status: "failed",
+          code: 400,
+          email: generalData.primaryEmail,
+          error: err.message
+        });
+      }
+    }
+
+    res.status(201).json(createdEmployees);
+
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
+  }
+});
 
 export default route;

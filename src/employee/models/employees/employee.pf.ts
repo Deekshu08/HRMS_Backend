@@ -1,4 +1,5 @@
 export interface PF{
+    id?:string
     employeePfEnable:boolean,
     pfNum:string,
     employeerPfEnable:boolean,

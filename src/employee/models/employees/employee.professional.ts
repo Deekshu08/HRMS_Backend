@@ -14,4 +14,5 @@ export interface Professional {
     reportingManager: string;
     rentalCity?: string;
     workWeek: string;
+    leaveType?: string;
 }

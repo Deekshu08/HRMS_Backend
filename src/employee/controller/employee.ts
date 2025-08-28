@@ -10,6 +10,9 @@ import { increaseSequence } from '../../gettingStarted/sequenceNumber/sequence.s
 import { error } from 'console';
 import sharp from "sharp";
 import logger from "../../utils/logger";
+import { sendEmailWithAttachment } from '../../utils/email';
+import { PF } from '../models/employees/employee.pf';
+import { SequenceNumber } from '../../gettingStarted/sequenceNumber/sequence.model';
 
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
@@ -24,33 +27,54 @@ const previousCollection = db.collection('previousJobs')
 const projectCollection = db.collection('resources')
 const userCollection = db.collection('users')
 const empCodeCollection = db.collection('empCode')
+const departmentCollection = db.collection('departments');
+const designationCollection = db.collection('designations');
+const roleCollection = db.collection('roles');
+const locationCollection = db.collection('locations');
+const holidayGroupCollection = db.collection('holidayConfiguraion');
+const leaveTypeCollection = db.collection('leaves');
+const payslipComponentCollection = db.collection('salaryStructures');
+const workingPatternCollection = db.collection('workingPatterns');
+const sequenceCollection = db.collection("sequenceNumbers");
 
-
-export const generateEmpId = async (): Promise<string> => {
-  const employee = await increaseSequence("Employee");
-  const prefix = employee?.prefix;
-  let code = employee?.nextAvailableNumber;
-  if (!code) {
-    throw error;
+const validateFieldExists = async (collection: FirebaseFirestore.CollectionReference, field: string, value: string, fieldLabel: string) => {
+  const snap = await collection.where(field, "==", value).limit(1).get();
+  if (snap.empty) {
+    throw new Error(`${fieldLabel} "${value}" not valid`);
   }
-  code -= 1;
-  return `${prefix}${String(code)}`;
+  return true;
 };
 
 export const addEmployee = async (generalData: Partial<General>, professinalData: Partial<Professional>) => {
   logger.info("Adding new employee...");
   try {
+    const snapshot = await sequenceCollection.where("type", "==", "Employee").limit(1).get();
+    const docRef = snapshot.docs[0].ref;
+    const currentData = snapshot.docs[0].data() as SequenceNumber;
 
-    const { name, empCode, primaryEmail, gender, phoneNum } = generalData;
-    const { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role } = professinalData;
+    let empCode = `${currentData.prefix}${String(currentData.nextAvailableNumber)}`
 
-    if (!name || !empCode || !primaryEmail || !gender || !phoneNum || !joiningDate || !department || !designation || !location || !reportingManager || !workWeek || !holidayGroup || !ctcAnnual || !payslipComponent || !role) {
+    const { name, primaryEmail, gender, phoneNum } = generalData;
+    const { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role, leaveType } = professinalData;
+
+    if (!name || !empCode || !primaryEmail || !gender || !phoneNum || !joiningDate || !department || !designation || !location || !reportingManager || !workWeek || !holidayGroup || !ctcAnnual || !payslipComponent || !role || !leaveType) {
       logger.error("Missing required fields while adding employee");
       throw new Error('Missing required employee fields');
     }
 
+    await validateFieldExists(departmentCollection, "name", department, "Department");
+    await validateFieldExists(designationCollection, "designationName", designation, "Designation");
+    await validateFieldExists(roleCollection, "roleName", role, "Role");
+    await validateFieldExists(locationCollection, "cityName", location, "Location");
+    await validateFieldExists(holidayGroupCollection, "groupName", holidayGroup, "Holiday Group");
+    await validateFieldExists(leaveTypeCollection, "leaveType", leaveType, "Leave Type");
+    await validateFieldExists(payslipComponentCollection, "groupName", payslipComponent, "Payslip Component");
+    await validateFieldExists(workingPatternCollection, "name", workWeek, "Working Pattern");
+
+
+
     const general: General = { name, empCode, primaryEmail, gender, phoneNum, status: generalData.status || Status.ACTIVE };
-    const professional: Professional = { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role };
+    const professional: Professional = { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role, leaveType };
 
     const generalRef = generalCollection.doc();
     const professionalRef = professionalCollection.doc();
@@ -73,7 +97,7 @@ export const addEmployee = async (generalData: Partial<General>, professinalData
     }
 
     batch.set(empCodeRef, {
-      empCode: empCode,
+      empCode,
       fname: name.first,
       lname: name.last,
       emp_id: employeeRef.id,
@@ -86,7 +110,9 @@ export const addEmployee = async (generalData: Partial<General>, professinalData
     batch.update(professionalRef, {
       id: professionalRef.id
     })
-
+    batch.update(docRef, {
+      nextAvailableNumber: (currentData.nextAvailableNumber)+1
+    })
     await batch.commit();
     logger.info(`Employee created successfully with empCode=${empCode}`);
     return {
@@ -585,8 +611,8 @@ export const uploadProfilePicture = async (empCode: string, file: Express.Multer
   const generalRef = generalDoc.ref;
 
   const optimizedBuffer = await sharp(file.buffer)
-    .resize(400, 400, { fit: "cover" }) 
-    .jpeg({ quality: 80 }) 
+    .resize(400, 400, { fit: "cover" })
+    .jpeg({ quality: 80 })
     .toBuffer();
 
   const fileName = `profile_pictures/${empCode}_${Date.now()}`;
@@ -615,3 +641,137 @@ export const uploadProfilePicture = async (empCode: string, file: Express.Multer
 
   return signedUrl;
 };
+
+export const sendEmailLoginDetails = async (empCode: string) => {
+
+  const employeeSnap = await generalCollection.where('empCode', '==', empCode).get();
+
+  if (employeeSnap.empty) {
+    throw new Error('Employee not found');
+  }
+
+  const employeeData = employeeSnap.docs[0].data();
+  console.log("Sending email to:", employeeData.primaryEmail);
+  const emailOptions = {
+    to: [employeeData.primaryEmail],
+    subject: 'Your Login Details',
+    body: `Hello ${employeeData.name.first},\n\nHere are your login details:\n\nEmail: ${employeeData.loginDetails.username}\nPassword: ${employeeData.loginDetails.password}\n\nPlease change your password after logging in.\n\nBest regards,\nHR Team`
+  };
+
+  await sendEmailWithAttachment(emailOptions);
+};
+
+export const uploadEmployee = async (employees: { general: Partial<General>, professional: Partial<Professional> }[]) => {
+  logger.info(`Uploading ${employees.length} employees...`);
+
+  try {
+    const batches: FirebaseFirestore.WriteBatch[] = [];
+    let batch = db.batch();
+    let opCount = 0;
+
+    for (const emp of employees) {
+      const { generalData, professionalData } = emp as any;
+
+      const { name, empCode, primaryEmail, gender, phoneNum } = generalData;
+      const { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role, leaveType } = professionalData;
+
+      if (!name || !empCode || !primaryEmail || !gender || !phoneNum ||
+        !joiningDate || !department || !designation || !location || !reportingManager ||
+        !workWeek || !holidayGroup || !ctcAnnual || !payslipComponent || !role || !leaveType) {
+        logger.warn(`Skipping employee with empCode=${empCode} due to missing fields`);
+        continue;
+      }
+
+      const generalRef = generalCollection.doc();
+      const professionalRef = professionalCollection.doc();
+      const employeeRef = employeeCollection.doc();
+      const empCodeRef = empCodeCollection.doc();
+
+      const general: General = { name, empCode, primaryEmail, gender, phoneNum, status: generalData.status || Status.ACTIVE };
+      const professional: Professional = { joiningDate, department, designation, location, reportingManager, workWeek, holidayGroup, ctcAnnual, payslipComponent, role, leaveType };
+
+      batch.set(generalRef, { ...general, id: generalRef.id });
+      batch.set(professionalRef, { ...professional, id: professionalRef.id });
+      batch.set(employeeRef, {
+        generalId: generalRef.id,
+        professionalId: professionalRef.id,
+        isDeleted: false
+      } satisfies Employee);
+
+      batch.set(empCodeRef, {
+        empCode,
+        fname: name.first,
+        lname: name.last || name.first,
+        emp_id: employeeRef.id,
+        isDeleted: false
+      } satisfies EmpCode);
+
+      opCount += 4;
+
+      if (opCount >= 450) {
+        batches.push(batch);
+        batch = db.batch();
+        opCount = 0;
+      }
+    }
+
+    if (opCount > 0) batches.push(batch);
+
+    for (const b of batches) {
+      await b.commit();
+    }
+
+    logger.info(`Successfully uploaded ${employees.length} employees`);
+    return { msg: "Bulk employees created successfully", count: employees.length };
+
+  } catch (err: any) {
+    logger.error(`Failed to upload employees: ${err.message}`);
+    throw err;
+  }
+};
+
+export const addPFData = async (Id: string, pfData: PF) => {
+  const employeeRef = employeeCollection.doc(Id);
+  const employeeSnap = await employeeRef.get();
+
+  if (!employeeSnap.exists) {
+    throw new Error('Employee not found');
+  }
+
+  const employeeData = employeeSnap.data();
+  if (employeeData!.pfId) {
+    return {
+      pfId: employeeData!.pfId,
+      message: "PF already exists for this employee"
+    };
+  }
+  const pfRef = pfCollection.doc();
+  const batch = db.batch();
+
+  batch.set(pfRef, {
+    id: pfRef.id,
+    ...pfData
+  });
+
+  batch.update(employeeRef, {
+    pfId: pfRef.id
+  });
+
+  await batch.commit();
+
+  return { message: "PF data added successfully" };
+};
+
+export const editPFData = async (id: string, updateData: Partial<PF>) => {
+  const pfRef = pfCollection.doc(id);
+  const pfSnap = await pfRef.get();
+
+  if (!pfSnap.exists) {
+    throw new Error('PF data not found');
+  }
+
+  await pfRef.update(updateData);
+
+  return { message: "PF data updated successfully" };
+};
+
