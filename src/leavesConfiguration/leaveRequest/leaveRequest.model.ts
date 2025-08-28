@@ -34,7 +34,7 @@ export interface LeaveRequest {
   finalApprovalStatus?: ApprovalStatus;
   reason: string;
   declineReason?: string;
-  uploadedDocument?: string,
+  uploadedDocument?: string;
   createdAt: string;
   updatedAt: string;
 }

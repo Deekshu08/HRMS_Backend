@@ -243,7 +243,7 @@ export const adjustLeaveBalance = async (
   }
 
   // Deduct leave days
-  if(days>record.leaveBalances[leaveType]!.balance){
+  if (days > record.leaveBalances[leaveType]!.balance) {
     throw new Error(`Insufficient balance found for leave type: ${leaveType}`);
   }
   record.leaveBalances[leaveType]!.leaveTaken += days;

@@ -14,7 +14,7 @@ export interface PermissionSet {
 }
 
 export interface Role {
-  id?: string;
+  roleId?: string;
   roleName: string;
   code: string;
   description: string;

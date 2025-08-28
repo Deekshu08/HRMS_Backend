@@ -103,7 +103,9 @@ export const modifyLeaveRequest = async (req: Request, res: Response) => {
   } catch (error: any) {
     logger.error("Error updating leave request:", error);
     if (
-      error.message.includes("Insufficient balance")
+      error.message.includes("Insufficient balance") ||
+      error.message.includes("No balance found") ||
+      error.message.includes("Leave balance record not found")
     ) {
       return res.status(400).json({ message: error.message });
     }

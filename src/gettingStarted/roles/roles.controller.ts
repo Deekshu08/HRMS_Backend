@@ -4,6 +4,7 @@ import {
   createRole,
   deactivateRole,
   getAllRoles,
+  getRoleById,
   updateRole,
 } from "./roles.service";
 import logger from "../../utils/logger";
@@ -37,10 +38,37 @@ export const addRole = async (req: Request, res: Response) => {
   }
 };
 
-export const fetchRoles = async (_req: Request, res: Response) => {
+// export const fetchRoles = async (_req: Request, res: Response) => {
+//   try {
+//     const data = await getAllRoles();
+//     logger.info(`Fetched all roles | Count: ${data.length}`);
+//     return res.status(200).json(data);
+//   } catch (err: any) {
+//     logger.error(`Failed to fetch roles | Error: ${err.message}`);
+//     return res
+//       .status(500)
+//       .json({ message: "Failed to fetch roles", error: err.message });
+//   }
+// };
+
+export const fetchRoles = async (req: Request, res: Response) => {
   try {
-    const data = await getAllRoles();
-    logger.info(`Fetched all roles | Count: ${data.length}`);
+    const { id } = req.query as { id?: string }; // get id from query param
+    let data: Role[];
+
+    if (id) {
+      const role = await getRoleById(id);
+      if (!role) {
+        return res
+          .status(404)
+          .json({ message: `Role with id ${id} not found` });
+      }
+      data = [role];
+    } else {
+      data = await getAllRoles();
+    }
+
+    logger.info(`Fetched roles | Count: ${data.length}`);
     return res.status(200).json(data);
   } catch (err: any) {
     logger.error(`Failed to fetch roles | Error: ${err.message}`);

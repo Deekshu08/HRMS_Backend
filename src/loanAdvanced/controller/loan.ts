@@ -7,10 +7,10 @@ const employeeCollection = db.collection('employees')
 const loanCollection = db.collection('loanDetails')
 
 export const createLoanRequest = async (id: string, data: {
-  empName: string;
-  amountReq: string;
-  staffNote: string;
-  note: string;
+    empName: string;
+    amountReq: string;
+    staffNote: string;
+    note: string;
 }) => {
   try {
     logger.info(`Creating loan request for employee ID: ${id}`);
@@ -42,7 +42,7 @@ export const createLoanRequest = async (id: string, data: {
       staffNote,
       note,
       activity: [`Loan requested on ${reqDate}`],
-      createdAt: Date.now()
+      createdAt: Date.now(),
     };
 
     const employeeData = employeeSnap.data();
@@ -64,10 +64,10 @@ export const createLoanRequest = async (id: string, data: {
 };
 
 export const approvedLoan = async (id: string, data: {
-  amountApp: string;
-  installment: string;
-  date: string;
-  staffNote: string;
+    amountApp: string;
+    installment: string;
+    date: string;
+    staffNote: string;
 }) => {
   try {
     logger.info(`Approving loan with ID: ${id}`);
@@ -146,10 +146,10 @@ export const cancelLoan = async (id: string, cancelReason: string) => {
 };
 
 export const editLoan = async (id: string, data: {
-  amountApp?: string;
-  installment?: string;
-  date?: string;
-  staffNote?: string;
+    amountApp?: string;
+    installment?: string;
+    date?: string;
+    staffNote?: string;
 }) => {
   try {
     logger.info(`Editing loan with ID: ${id}`);
