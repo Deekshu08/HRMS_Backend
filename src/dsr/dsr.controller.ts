@@ -66,15 +66,3 @@ export const modifyDsr = async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to update DSR" });
   }
 };
-
-// export const removeDsr = async (req: Request, res: Response) => {
-//   try {
-//     const { id } = req.params;
-
-//     await deleteDSRById(id);
-//     res.status(200).json({ message: "DSR deleted successfully", id });
-//   } catch (error) {
-//     logger.error("Error deleting DSR:", error);
-//     res.status(500).json({ error: "Failed to delete DSR" });
-//   }
-// };

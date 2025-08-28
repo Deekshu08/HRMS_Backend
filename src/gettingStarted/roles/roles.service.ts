@@ -26,10 +26,19 @@ export const updateRole = async (
   return true;
 };
 
-export const deactivateRole = async (id: string): Promise<boolean> => {
+export const deactivateRole = async (
+  id: string
+): Promise<{ ok: boolean; oldStatus?: string; newStatus?: string }> => {
   const docRef = collection.doc(id);
   const doc = await docRef.get();
-  if (!doc.exists) return false;
-  await docRef.update({ status: "inactive" });
-  return true;
+
+  if (!doc.exists) return { ok: false };
+
+  const currentData = doc.data();
+  const currentStatus = currentData?.status || "inactive";
+
+  const newStatus = currentStatus === "active" ? "inactive" : "active";
+  await docRef.update({ status: newStatus });
+
+  return { ok: true, oldStatus: currentStatus, newStatus };
 };

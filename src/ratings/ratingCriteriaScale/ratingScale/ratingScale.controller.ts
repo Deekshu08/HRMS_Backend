@@ -17,6 +17,7 @@ export const updateRatingScale = async (req: Request, res: Response) => {
   try {
     const { scaleId, description } = req.body;
     if (!scaleId || !description) {
+      logger.warn(`Missing scaleId or description in request body`);
       return res
         .status(400)
         .json({ message: "scaleId and description are required" });
@@ -25,6 +26,7 @@ export const updateRatingScale = async (req: Request, res: Response) => {
     const success = await modifyRatingScale(scaleId, description);
 
     if (!success) {
+      logger.warn(`Rating scale not found for update | scaleId: ${scaleId}`);
       return res.status(404).json({ message: "Data Not Found" });
     }
     logger.info("RatingScale update successfully");

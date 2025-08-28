@@ -37,6 +37,4 @@ router.put(
   modifyDsr
 );
 
-// router.delete("/delete/:id", authenticateFirebaseUser, removeDsr);
-
 export default router;

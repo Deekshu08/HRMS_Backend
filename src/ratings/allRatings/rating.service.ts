@@ -11,7 +11,7 @@ export const addBulkRatings = async (data: RatingInput) => {
 
   let overallAverage = 0;
 
-  // ✅ monthly rating calculation
+  // monthly rating calculation
   const yearlyRatings: any = {};
   for (const month in data.ratings) {
     const projects = data.ratings[month];
@@ -23,7 +23,8 @@ export const addBulkRatings = async (data: RatingInput) => {
           p.scores.teamwork +
           p.scores.technicalSkills +
           p.scores.communicationLevels +
-          p.scores.conflictsWellManaged) / 6;
+          p.scores.conflictsWellManaged) /
+        6;
       return {
         ...p,
         overallProjectRating,
@@ -31,31 +32,38 @@ export const addBulkRatings = async (data: RatingInput) => {
     });
 
     const monthlyAverage =
-      processedProjects.reduce((sum: number, p: any) => sum + p.overallProjectRating, 0) /
-      processedProjects.length;
+      processedProjects.reduce(
+        (sum: number, p: any) => sum + p.overallProjectRating,
+        0
+      ) / processedProjects.length;
 
     yearlyRatings[month] = {
       projects: processedProjects,
       monthlyAverage,
     };
 
-    // ✅ store monthly data separately
-    await monthlyRatingCollection.doc(`${data.code}_${month}_${data.year}`).set({
-      employeeId: data.code,
-      month,
-      year: data.year,
-      projects: processedProjects,
-      monthlyAverage,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    // store monthly data separately
+    await monthlyRatingCollection
+      .doc(`${data.code}_${month}_${data.year}`)
+      .set({
+        employeeId: data.code,
+        month,
+        year: data.year,
+        projects: processedProjects,
+        monthlyAverage,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
   }
 
-  // ✅ yearly overall average
-  const allMonths = Object.values(yearlyRatings).map((m: any) => m.monthlyAverage);
-  overallAverage = allMonths.reduce((sum, r) => sum + r, 0) / (allMonths.length || 1);
+  // yearly overall average
+  const allMonths = Object.values(yearlyRatings).map(
+    (m: any) => m.monthlyAverage
+  );
+  overallAverage =
+    allMonths.reduce((sum, r) => sum + r, 0) / (allMonths.length || 1);
 
-  // ✅ store / update employee document
+  // store / update employee document
   if (!empDoc.exists) {
     await empRef.set({
       empName: data.empName,
@@ -67,7 +75,7 @@ export const addBulkRatings = async (data: RatingInput) => {
     });
   }
 
-  // ✅ update employee summary
+  // update employee summary
   await empRef.set(
     {
       overallAverage,
@@ -167,8 +175,10 @@ export const updateEmployeeProjectScores = async (
         ...project,
         scores: { ...scores },
         overallProjectRating:
-          Object.values(scores).reduce((a: number, b: any) => a + Number(b), 0) /
-          Object.values(scores).length,
+          Object.values(scores).reduce(
+            (a: number, b: any) => a + Number(b),
+            0
+          ) / Object.values(scores).length,
         ...(areaOfDevelopment ? { areaOfDevelopment } : {}), // add new attribute if passed
       };
     }
@@ -180,4 +190,3 @@ export const updateEmployeeProjectScores = async (
 
   return { employeeId, year, month, projectName, projects };
 };
-
