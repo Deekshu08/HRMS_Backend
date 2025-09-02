@@ -50,6 +50,8 @@ export interface ScheduleReport {
 }
 
 export interface Employee_Snapshot_Template {
+    leaveType: boolean;
+    grossPay: boolean;
     name: boolean,
     emp_id: boolean,
     status: boolean,
@@ -109,14 +111,58 @@ export interface Attendance_Summary_Template {
 }
 
 export interface AttendanceFilters {
-    name?: string;
-    status?: string;
     date?: {
         from?: Date;
         to?: Date;
     };
     attendanceStatus?: string;
-    designation?: string;
-    department?: string;
-    location?: string;
+}
+
+export interface LeaveFilters {
+    name?: string;
+    empCode?: string;
+    status?: string;
+}
+
+export interface Leave_Template {
+    name: boolean,
+    emp_id: boolean,
+    status: boolean,
+    Privileged: boolean,
+    Sick: boolean,
+    Casual: boolean,
+    Planned: boolean
+}
+
+export interface Payslip_Summary_Template {
+    name: boolean,
+    emp_id: boolean,
+    status: boolean,
+    designation: boolean,
+    department: boolean,
+    location: boolean,
+    basic: boolean,
+    hra: boolean,
+    conveyance: boolean,
+    totalEarning: boolean,
+    totalDeduction: boolean,
+    pf: boolean,
+    pt: boolean,
+    esi: boolean,
+    epf: boolean,
+    eesi: boolean
+}
+
+export interface Component_Summary_Template {
+    code: boolean;
+    amount: boolean;
+    comtype: boolean;
+    componentName: boolean;
+    phoneNum: boolean;
+    name: boolean,
+    emp_id: boolean,
+    status: boolean,
+    designation: boolean,
+    department: boolean,
+    location: boolean,
 }

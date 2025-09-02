@@ -1,7 +1,7 @@
 import { sendEmailWithAttachment } from "../../utils/email";
 import logger from "../../utils/logger";
 import * as admin from 'firebase-admin';
-import { calculateNextRunDate } from "./report";
+import { calculateNextRunDate, exportFile } from "./report";
 import { generateReport } from "../../utils/reportGenerate";
 const db = admin.firestore();
 
@@ -12,7 +12,6 @@ export const runScheduledJobs = async () => {
         logger.info("Running scheduled jobs...");
 
         const now = Date.now();
-
         const snapshot = await scheduleReportCollection
             .where("isDeleted", "==", false)
             .where("nextRunDate", "<=", now)
@@ -26,7 +25,7 @@ export const runScheduledJobs = async () => {
         for (const doc of snapshot.docs) {
             const job = doc.data() as any;
             logger.info(`Running job: ${job.id} for report ${job.reportId}`);
-
+            
             const fileBuffer = await generateReport(job.reportId, job.format);
             await sendEmailWithAttachment({
                 to: job.to,
