@@ -3,8 +3,8 @@ import { Component, SalaryStructure } from '../models/payslip';
 import logger from '../../../utils/logger';
 const db = admin.firestore();
 
-const componentCollection = db.collection('components');
-const salaryCollection = db.collection('salaryStructures');
+export const componentCollection = db.collection('components');
+export const salaryCollection = db.collection('salaryStructures');
 
 export const addStructure = async (structureData: SalaryStructure) => {
     try {
