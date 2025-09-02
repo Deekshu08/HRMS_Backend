@@ -1,28 +1,21 @@
 import { Request, Response } from "express";
 import logger from "../../utils/logger";
-import { getTotalEmployees } from "./totalCount.service";
+import { getPayslipSummary, getTotalEmployees } from "./totalCount.service";
 
-export const activeEmployees = async (_req: Request, res: Response) => {
+export const getDashboardCounts = async (_req: Request, res: Response) => {
   try {
-    const total = await getTotalEmployees();
-    logger.info(`Fetch total activeEmployees:, ${total}`);
-    res.status(200).json({ total });
-  } catch (error: any) {
-    logger.error("Error fetching total employees count", {
-      message: error.message,
-      stack: error.stack,
+    const totalActiveEmployees = await getTotalEmployees();
+    const summary = await getPayslipSummary();
+
+    logger.info("Fetched dashboard counts", { totalActiveEmployees, summary });
+    res.status(200).json({
+      totalActiveEmployees,
+      totalPayslipCounts: summary.totalPayslips,
+      totalGrossPaid: summary.totalGrossPaid,
+      totalNetPaid: summary.totalNetPaid,
     });
-    res.status(500).json({ error: "Internal server error" });
+  } catch (error) {
+    logger.error("Failed to fetch dashboard counts", { error });
+    res.status(500).json({ error: "Failed to fetch dashboard counts" });
   }
 };
-
-// export const totalPayslipCount = async (req: Request, res: Response) => {
-//   try {
-//     const count = await getTotalPayslipCount();
-//     logger.info(`Fetch total payslipCount:, ${count}`);
-//     res.status(200).json({ totalPayslipCount: count });
-//   } catch (error: any) {
-//     logger.error("Error in controller fetching payslip count:", error.message);
-//     res.status(500).json({ message: "Failed to fetch total payslip count" });
-//   }
-// };
