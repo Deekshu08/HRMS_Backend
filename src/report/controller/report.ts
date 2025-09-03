@@ -507,6 +507,7 @@ export const getEmployeeSnapshotByTemplate = async (type: string, page?: number,
 
     return {
         templateId: templateId,
+        reportId: reportSnap.docs[0].id,
         page,
         limit,
         total,
@@ -700,6 +701,7 @@ export const getAttendanceSummaryByTemplate = async (
 
     return {
         templateId: templateId,
+        reportId: reportSnap.docs[0].id,
         page,
         limit,
         total,
@@ -782,6 +784,7 @@ export const getLeaveByTemplate = async (type: string, page?: number, limit?: nu
 
     return {
         templateId: templateId,
+        reportId: reportSnap.docs[0].id,
         page,
         limit,
         total,
@@ -910,6 +913,7 @@ export const getPayslipByTemplate = async (type: string, page?: number, limit?: 
 
     return {
         templateId: templateId,
+        reportId: reportSnap.docs[0].id,
         page,
         limit,
         total,
@@ -1027,7 +1031,8 @@ export const getComponentByTemplate = async (type: string, page?: number, limit?
     const pagedResult = result.slice(start, end);
 
     return {
-        templateId,
+        templateId: templateId,
+        reportId: reportSnap.docs[0].id,
         page,
         limit,
         total,
@@ -1057,17 +1062,6 @@ export const editComponentTemplate = async (templateId: string, userEmail: strin
         throw error;
     }
 };
-
-// export const reportHistory = async () => {
-//     try {
-//         const historySnap = await reportHistoryCollection.get();
-//         const history = historySnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-//         return { history };
-//     } catch (error) {
-//         logger.error("Error fetching report history", { error });
-//         throw error;
-//     }
-// };
 
 export const getReportHistory = async (page: number, limit: number) => {
     try {
