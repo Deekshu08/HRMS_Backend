@@ -3,10 +3,10 @@ import logger from '../../utils/logger';
 import ExcelJS from "exceljs";
 import { Parser } from "json2csv";
 import { Response } from "express";
-import { Attendance_Summary_Template, AttendanceFilters, Component_Summary_Template, Employee_Snapshot_Template, EmployeeSnapshotFilters, Leave_Template, LeaveFilters, Payslip_Summary_Template, Report, ScheduleReport } from '../models/report';
+import { Attendance_Summary_Template, AttendanceFilters, Component_Summary_Template, Employee_Snapshot_Template, EmployeeSnapshotFilters, Leave_Template, LeaveFilters, Payslip_Summary_Template, Report, ReportHistory, ScheduleReport } from '../models/report';
 import { increaseSequence } from '../../gettingStarted/sequenceNumber/sequence.service';
 import { error } from 'console';
-import { Component } from '../../gettingStarted/payslipComponent/models/payslip';
+import { componentCollection, salaryCollection } from '../../gettingStarted/payslipComponent/controller/payslip';
 
 const db = admin.firestore();
 const reportCollection = db.collection('reports');
@@ -17,6 +17,7 @@ const professionalCollection = db.collection('professional');
 const templateCollection = db.collection("employeeSnapshotTemplates");
 const attendanceCollection = db.collection('attendance');
 const leaveCollection = db.collection('employeeLeaveBalances');
+const reportHistoryCollection = db.collection('reportHistory');
 
 const OFFICE_START = "09:00";
 const OFFICE_END = "18:00";
@@ -141,11 +142,12 @@ export const formattedDated = (nextRunDate: number) => {
 }
 
 
-export const createReport = async (data: Report) => {
+export const createReport = async (data: Report, userEmail: string) => {
     try {
         logger.info('Creating new report');
         const existingSnap = await reportCollection
             .where("type", "==", data.type)
+            .where("isDeleted", "==", false)
             .limit(1)
             .get();
 
@@ -164,6 +166,18 @@ export const createReport = async (data: Report) => {
             createdAt: Date.now()
         };
         await docRef.set(report);
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Report",
+            type: "CREATE",
+            message: `Report ${report.type} created successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
         logger.info('Report created successfully', { reportId: docRef.id });
 
         return {
@@ -176,13 +190,13 @@ export const createReport = async (data: Report) => {
     }
 };
 
-export const deleteReport = async (id: string) => {
+export const deleteReport = async (id: string, userEmail: string) => {
     try {
         logger.info('Deleting report', { reportId: id });
 
         const reportRef = reportCollection.doc(id);
         const snap = await reportRef.get();
-
+        const reportData = snap.data();
         const scheduleSnap = await scheduleReportCollection.where("reportId", "==", id).get();
 
         if (!snap.exists) {
@@ -191,6 +205,17 @@ export const deleteReport = async (id: string) => {
 
         await reportRef.update({ isDeleted: true });
         await Promise.all(scheduleSnap.docs.map(doc => doc.ref.update({ isDeleted: true })));
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Report",
+            type: "DELETE",
+            message: `Report ${reportData?.type} deleted successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
 
         logger.info('Report deleted successfully', { reportId: id });
         return {
@@ -245,7 +270,7 @@ export const getAllReport = async (page: number, limit: number) => {
     }
 };
 
-export const createScheduleReport = async (reportId: string, data: ScheduleReport) => {
+export const createScheduleReport = async (reportId: string, data: ScheduleReport, userEmail: string) => {
     try {
         logger.info("Creating schedule report");
         const reportSnap = await reportCollection.doc(reportId).get();
@@ -272,6 +297,17 @@ export const createScheduleReport = async (reportId: string, data: ScheduleRepor
         };
 
         await docRef.set(scheduleReport);
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Schedule Report",
+            type: "CREATE",
+            message: `Schedule Report ${scheduleReport.id} created successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
 
         logger.info("Schedule report created successfully", { id: docRef.id });
 
@@ -318,7 +354,7 @@ export const getAllScheduledReports = async (page: number, limit: number) => {
     }
 };
 
-export const updateScheduledReport = async (id: string, data: Partial<ScheduleReport>) => {
+export const updateScheduledReport = async (id: string, userEmail: string, data: Partial<ScheduleReport>) => {
     try {
         const docRef = scheduleReportCollection.doc(id);
         const snap = await docRef.get();
@@ -332,6 +368,17 @@ export const updateScheduledReport = async (id: string, data: Partial<ScheduleRe
             updatedAt: Date.now(),
         });
 
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Schedule Report",
+            type: "UPDATE",
+            message: `Schedule Report ${id} updated successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
         return { message: "Scheduled report updated successfully" };
     } catch (error) {
         logger.error("Error updating scheduled report", { error });
@@ -339,10 +386,22 @@ export const updateScheduledReport = async (id: string, data: Partial<ScheduleRe
     }
 };
 
-export const deleteScheduledReport = async (id: string) => {
+export const deleteScheduledReport = async (id: string, userEmail: string) => {
     try {
         const docRef = scheduleReportCollection.doc(id);
         await docRef.update({ isDeleted: true });
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Schedule Report",
+            type: "DELETE",
+            message: `Schedule Report ${id} deleted successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
         return { message: "Scheduled report deleted successfully" };
     } catch (error) {
         logger.error("Error deleting scheduled report", { error });
@@ -353,9 +412,11 @@ export const deleteScheduledReport = async (id: string) => {
 export const getEmployeeSnapshotByTemplate = async (type: string, page?: number, limit?: number, filters: EmployeeSnapshotFilters = {}) => {
     const reportType = await getFullNameReport(type);
 
-    const reportSnap = await reportCollection.where("type", "==", reportType).limit(1).get();
+    const reportSnap = await reportCollection.where("type", "==", reportType).where("isDeleted", "==", false).limit(1).get();
     if (reportSnap.empty) {
-        throw new Error(`Report for type "${type}" not found. Please create this report first.`);
+        return {
+            message: `Report for type "${type}" not found. Please create this report first.`,
+        };
     }
 
     const templateId = await returnTemplateId(type);
@@ -453,10 +514,22 @@ export const getEmployeeSnapshotByTemplate = async (type: string, page?: number,
     };
 };
 
-export const editEmployeeTemplate = async (templateId: string, data: Partial<Employee_Snapshot_Template>) => {
+export const editEmployeeTemplate = async (templateId: string, userEmail: string, data: Partial<Employee_Snapshot_Template>) => {
     try {
         const templateRef = templateCollection.doc(templateId);
         await templateRef.update(data);
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Employee Snapshot Report",
+            type: "UPDATE",
+            message: `Employee Snapshot Report ${templateId} updated successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
         return { message: "Template updated successfully", data };
     } catch (error) {
         logger.error("Error updating template", { error });
@@ -464,10 +537,22 @@ export const editEmployeeTemplate = async (templateId: string, data: Partial<Emp
     }
 };
 
-export const deleteEmployeeSnapshot = async (templateId: string) => {
+export const deleteEmployeeSnapshot = async (templateId: string, userEmail: string) => {
     try {
         const templateRef = templateCollection.doc(templateId);
         await templateRef.delete();
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Employee Snapshot Report",
+            type: "DELETE",
+            message: `Employee Snapshot Report ${templateId} deleted successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
         return { message: "Template deleted successfully" };
     } catch (error) {
         logger.error("Error deleting template", { error });
@@ -497,13 +582,19 @@ export const exportFile = async (
     let records: any[] = [];
     if (type === "employeeSnapshot") {
         const result = await getEmployeeSnapshotByTemplate(type);
-        records = result.employees;
+        records = result.employees ?? [];
     } else if (type === "attendanceSummary") {
         const result = await getAttendanceSummaryByTemplate(type);
         records = result.Attendance;
     } else if (type === "leave") {
         const result = await getLeaveByTemplate(type);
         records = result.Leave;
+    } else if (type === "payslipSummary") {
+        const result = await getPayslipByTemplate(type);
+        records = result.payslip ?? [];
+    } else if (type === "payslipComponent") {
+        const result = await getComponentByTemplate(type);
+        records = result.components;
     }
 
     if (!records.length) {
@@ -545,6 +636,12 @@ export const getAttendanceSummaryByTemplate = async (
     limit?: number,
     filters: AttendanceFilters = {}
 ) => {
+    const reportType = await getFullNameReport(type);
+
+    const reportSnap = await reportCollection.where("type", "==", reportType).where("isDeleted", "==", false).limit(1).get();
+    if (reportSnap.empty) {
+        throw new Error(`Report for type "${type}" not found. Please create this report first.`);
+    }
     const templateId = await returnTemplateId(type);
     const templateSnap = await templateCollection.doc(templateId).get();
     if (!templateSnap.exists) {
@@ -610,11 +707,23 @@ export const getAttendanceSummaryByTemplate = async (
     };
 };
 
-export const editAttendanceTemplate = async (templateId: string, data: Partial<Attendance_Summary_Template>) => {
+export const editAttendanceTemplate = async (templateId: string, userEmail: string, data: Partial<Attendance_Summary_Template>) => {
     try {
         const templateRef = templateCollection.doc(templateId);
         await templateRef.update(data);
-        return { message: "Template updated successfully" };
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Attendance Summary Report",
+            type: "UPDATE",
+            message: `Attendance Summary Report ${templateId} updated successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
+        return { message: "Template updated successfully", data };
     } catch (error) {
         logger.error("Error updating template", { error });
         throw error;
@@ -622,6 +731,12 @@ export const editAttendanceTemplate = async (templateId: string, data: Partial<A
 };
 
 export const getLeaveByTemplate = async (type: string, page?: number, limit?: number, filters: LeaveFilters = {}) => {
+    const reportType = await getFullNameReport(type);
+
+    const reportSnap = await reportCollection.where("type", "==", reportType).limit(1).get();
+    if (reportSnap.empty) {
+        throw new Error(`Report for type "${type}" not found. Please create this report first.`);
+    }
     const templateId = await returnTemplateId(type);
     const templateSnap = await templateCollection.doc(templateId).get();
     if (!templateSnap.exists) {
@@ -674,11 +789,23 @@ export const getLeaveByTemplate = async (type: string, page?: number, limit?: nu
     };
 };
 
-export const editLeaveTemplate = async (templateId: string, data: Partial<Leave_Template>) => {
+export const editLeaveTemplate = async (templateId: string, userEmail: string, data: Partial<Leave_Template>) => {
     try {
         const templateRef = templateCollection.doc(templateId);
         await templateRef.update(data);
-        return { message: "Template updated successfully" };
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Leave Report",
+            type: "UPDATE",
+            message: `Leave Report ${templateId} updated successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
+        return { message: "Template updated successfully", data };
     } catch (error) {
         logger.error("Error updating template", { error });
         throw error;
@@ -687,10 +814,11 @@ export const editLeaveTemplate = async (templateId: string, data: Partial<Leave_
 
 export const getPayslipByTemplate = async (type: string, page?: number, limit?: number, filters: LeaveFilters = {}) => {
     const reportType = await getFullNameReport(type);
-
-    const reportSnap = await reportCollection.where("type", "==", reportType).limit(1).get();
+    const reportSnap = await reportCollection.where("type", "==", reportType).where("isDeleted", "==", false).limit(1).get();
     if (reportSnap.empty) {
-        throw new Error(`Report for type "${type}" not found. Please create this report first.`);
+        return {
+            message: `Report for type "${type}" not found. Please create this report first.`,
+        };
     }
 
     const templateId = await returnTemplateId(type);
@@ -708,7 +836,7 @@ export const getPayslipByTemplate = async (type: string, page?: number, limit?: 
     }
 
     const snapshot = await query.get();
-    const totalSnap = await employeeCollection.where("isDeleted", "==", false).count().get();
+    const totalSnap = await salaryCollection.where("isDeleted", "==", false).count().get();
     const total = totalSnap.data().count;
 
     const payslip: any[] = [];
@@ -789,11 +917,23 @@ export const getPayslipByTemplate = async (type: string, page?: number, limit?: 
     };
 };
 
-export const editpayslipTemplate = async (templateId: string, data: Partial<Payslip_Summary_Template>) => {
+export const editpayslipTemplate = async (templateId: string, userEmail: string, data: Partial<Payslip_Summary_Template>) => {
     try {
         const templateRef = templateCollection.doc(templateId);
         await templateRef.update(data);
-        return { message: "Template updated successfully" };
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Payslip Summary Report",
+            type: "UPDATE",
+            message: `Payslip Summary Report ${templateId} updated successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
+        return { message: "Template updated successfully", data };
     } catch (error) {
         logger.error("Error updating template", { error });
         throw error;
@@ -804,7 +944,7 @@ export const getComponentByTemplate = async (type: string, page?: number, limit?
 
     const reportType = await getFullNameReport(type);
 
-    const reportSnap = await reportCollection.where("type", "==", reportType).limit(1).get();
+    const reportSnap = await reportCollection.where("type", "==", reportType).where("isDeleted", "==", false).limit(1).get();
     if (reportSnap.empty) {
         throw new Error(`Report for type "${type}" not found. Please create this report first.`);
     }
@@ -895,13 +1035,63 @@ export const getComponentByTemplate = async (type: string, page?: number, limit?
     };
 };
 
-export const editComponentTemplate = async (templateId: string, data: Partial<Component_Summary_Template>) => {
+export const editComponentTemplate = async (templateId: string, userEmail: string, data: Partial<Component_Summary_Template>) => {
     try {
         const templateRef = templateCollection.doc(templateId);
         await templateRef.update(data);
-        return { message: "Template updated successfully" };
+
+        const historyRef = reportHistoryCollection.doc();
+        const history: ReportHistory = {
+            id: historyRef.id,
+            time: new Date().toISOString(),
+            object: "Payslip Component Report",
+            type: "UPDATE",
+            message: `Payslip Component Report ${templateId} updated successfully`,
+            who: userEmail,
+        };
+        await historyRef.set(history);
+
+        return { message: "Template updated successfully", data };
     } catch (error) {
         logger.error("Error updating template", { error });
+        throw error;
+    }
+};
+
+// export const reportHistory = async () => {
+//     try {
+//         const historySnap = await reportHistoryCollection.get();
+//         const history = historySnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+//         return { history };
+//     } catch (error) {
+//         logger.error("Error fetching report history", { error });
+//         throw error;
+//     }
+// };
+
+export const getReportHistory = async (page: number, limit: number) => {
+    try {
+        const offset = (page - 1) * limit;
+
+        const historySnap = await reportHistoryCollection
+            .orderBy("time", "desc")
+            .offset(offset)
+            .limit(limit)
+            .get();
+
+        const history = historySnap.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+        }));
+
+        return {
+            page,
+            limit,
+            total: history.length,
+            history,
+        };
+    } catch (error) {
+        logger.error("Error fetching report history", { error });
         throw error;
     }
 };

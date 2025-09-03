@@ -166,3 +166,12 @@ export interface Component_Summary_Template {
     department: boolean,
     location: boolean,
 }
+
+export interface ReportHistory{
+    id?:string;
+    time:string;
+    object:string;
+    type:string;
+    message:string;
+    who:string;
+}

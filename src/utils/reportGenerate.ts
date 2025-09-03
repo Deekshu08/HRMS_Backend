@@ -1,7 +1,7 @@
 import { parse as json2csv } from "json2csv";
 import ExcelJS from "exceljs";
 import * as admin from 'firebase-admin';
-import { getAttendanceSummaryByTemplate, getEmployeeSnapshotByTemplate, getLeaveByTemplate } from "../report/controller/report";
+import { getAttendanceSummaryByTemplate, getComponentByTemplate, getEmployeeSnapshotByTemplate, getLeaveByTemplate, getPayslipByTemplate } from "../report/controller/report";
 
 const db = admin.firestore();
 
@@ -14,13 +14,19 @@ export const generateReport = async (reportId: string, format: string): Promise<
     let records: any[] = [];
     if (type === 'Employees Snapshot Report') {
         const result = await getEmployeeSnapshotByTemplate('employeeSnapshot', 1, 1000);
-        records = result.employees;
+        records = result.employees ?? [];
     } else if (type === "Attendance Summary Report") {
         const result = await getAttendanceSummaryByTemplate("attendanceSummary", 1, 1000);
-        records = result.Attendance;
+        records = result.Attendance ?? [];
     } else if (type === "Leave Report") {
         const result = await getLeaveByTemplate("leave", 1, 1000);
-        records = result.Leave;
+        records = result.Leave ?? [];
+    } else if (type === "Payslip Summary Report") {
+        const result = await getPayslipByTemplate("payslipSummary", 1, 1000);
+        records = result.payslip ?? [];
+    } else if (type === "Payslip Component Report") {
+        const result = await getComponentByTemplate("payslipComponent", 1, 1000);
+        records = result.components ?? [];
     } else {
         throw new Error(`Unsupported report type: ${type}`);
     }
