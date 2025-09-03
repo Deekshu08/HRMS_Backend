@@ -7,7 +7,8 @@ const route = express.Router()
 
 route.post("/create", authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.createReport(req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.createReport(req.body, userEmail);
     res.status(201).json(report);
   } catch (err: any) {
     const statusCode = err.statusCode || 500;
@@ -17,7 +18,8 @@ route.post("/create", authenticateFirebaseUser, async (req, res) => {
 
 route.post('/schedule/create/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.createScheduleReport(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.createScheduleReport(req.params.id, req.body, userEmail);
     res.status(201).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -41,7 +43,8 @@ route.get('/getAll', authenticateFirebaseUser, async (req, res) => {
 
 route.delete('/delete/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.deleteReport(req.params.id);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.deleteReport(req.params.id, userEmail);
     res.status(200).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -65,7 +68,8 @@ route.get('/schedule/getAll', authenticateFirebaseUser, async (req, res) => {
 
 route.patch('/schedule/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const project = await reportController.updateScheduledReport(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const project = await reportController.updateScheduledReport(req.params.id, userEmail, req.body);
     res.status(200).json(project);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -74,7 +78,8 @@ route.patch('/schedule/:id', authenticateFirebaseUser, async (req, res) => {
 
 route.delete('/delete/schedule/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.deleteScheduledReport(req.params.id);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.deleteScheduledReport(req.params.id, userEmail);
     res.status(200).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -132,7 +137,8 @@ route.get('/getAll/employeeSnapshot/:type', authenticateFirebaseUser, async (req
 
 route.patch('/updateTemplate/employeeSnapshot/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.editEmployeeTemplate(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.editEmployeeTemplate(req.params.id, userEmail, req.body);
     res.status(200).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -148,7 +154,7 @@ route.get('/getAll/attendance/:type', authenticateFirebaseUser, async (req, res)
       return res.status(400).json({ error: "Invalid or missing 'limit' or 'page' query parameters" });
     }
     const filters: AttendanceFilters = {};
-    
+
     if (req.query.from || req.query.to) {
       filters.date = {
         from: req.query.from ? new Date(req.query.from as string) : undefined,
@@ -166,7 +172,8 @@ route.get('/getAll/attendance/:type', authenticateFirebaseUser, async (req, res)
 
 route.patch('/updateTemplate/attendanceSummary/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.editAttendanceTemplate(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.editAttendanceTemplate(req.params.id, userEmail, req.body);
     res.status(200).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -194,7 +201,8 @@ route.get('/getAll/leave/:type', authenticateFirebaseUser, async (req, res) => {
 
 route.patch('/updateTemplate/leave/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.editLeaveTemplate(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.editLeaveTemplate(req.params.id, userEmail, req.body);
     res.status(200).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -240,7 +248,8 @@ route.get('/getAll/payslip/:type', authenticateFirebaseUser, async (req, res) =>
 
 route.patch('/updateTemplate/payslip/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.editpayslipTemplate(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.editpayslipTemplate(req.params.id, userEmail, req.body);
     res.status(200).json(report);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -267,8 +276,24 @@ route.get('/getAll/component/:type', authenticateFirebaseUser, async (req, res) 
 
 route.patch('/updateTemplate/component/:id', authenticateFirebaseUser, async (req, res) => {
   try {
-    const report = await reportController.editComponentTemplate(req.params.id, req.body);
+    const userEmail = req.user?.email || "unknown";
+    const report = await reportController.editComponentTemplate(req.params.id, userEmail, req.body);
     res.status(200).json(report);
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+route.get("/history", authenticateFirebaseUser, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 10;
+    const page = parseInt(req.query.page as string) || 1;
+
+    if (isNaN(limit) || isNaN(page)) {
+      return res.status(400).json({ error: "Invalid or missing 'limit' or 'page' query parameters" });
+    }
+    const history = await reportController.getReportHistory(page, limit);
+    res.status(200).json(history);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
   }
