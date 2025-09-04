@@ -19,6 +19,6 @@ router.post("/login", validateBody(["email", "password"]), login);
 
 router.post("/refresh", validateBody(["refreshToken"]), refreshToken);
 
-router.post("/logout", logout);
+router.post("/logout", validateBody(["refreshToken"]), logout);
 
 export default router;

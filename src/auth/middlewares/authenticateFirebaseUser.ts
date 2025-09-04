@@ -2,6 +2,10 @@ import { Request, Response, NextFunction } from "express";
 import admin from "../../firebase";
 import { getUserDataByUid } from "../services/auth.service";
 import logger from "../../utils/logger";
+import crypto from "crypto";
+import { getFirestore } from "firebase-admin/firestore";
+
+const db = getFirestore();
 
 export const authenticateFirebaseUser = async (
   req: Request,
@@ -16,8 +20,26 @@ export const authenticateFirebaseUser = async (
   }
 
   const token = authHeader.split(" ")[1];
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
   try {
+    // First, check if this exact token was revoked for device-specific logout
+    const revokedDoc = await db
+      .collection("revokedAccessTokens")
+      .doc(tokenHash)
+      .get();
+
+    if (revokedDoc.exists) {
+      const data = revokedDoc.data() as { exp?: number } | undefined;
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      if (!data?.exp || data.exp > nowSeconds) {
+        logger.warn("Authentication failed: Token has been revoked for this device");
+        return res
+          .status(401)
+          .json({ message: "Unauthorized: Token revoked for this device" });
+      }
+    }
+
     const decodedToken = await admin.auth().verifyIdToken(token, true);
 
     if (!decodedToken.email) {
