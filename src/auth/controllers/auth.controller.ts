@@ -127,16 +127,24 @@ export const refreshToken = async (req: Request, res: Response) => {
 
 export const logout = async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
+  const { refreshToken: bodyRefreshToken } = req.body || {};
 
   if (!authHeader?.startsWith("Bearer ")) {
     logger.warn("Logout attempt failed: No token provided");
     return res.status(400).json({ message: "No token provided" });
   }
 
+  if (!bodyRefreshToken) {
+    logger.warn("Logout attempt failed: No refresh token provided");
+    return res
+      .status(400)
+      .json({ message: "Refresh token required for logout" });
+  }
+
   const token = authHeader.split(" ")[1];
 
   try {
-    const message = await logoutUser(token);
+    const message = await logoutUser(token, bodyRefreshToken);
     logger.info(`User logged out. Token: ${token.substring(0, 10)}...`);
     return res.status(200).json({ message });
   } catch (error: any) {
