@@ -33,12 +33,26 @@ export const fetchLeaveRequests = async (req: Request, res: Response) => {
   try {
     const { empCode, leaveType, finalApprovalStatus, department } = req.query;
 
-    const filters: Record<string, string> = {};
+    const filters: Record<string, string | string[]> = {};
+    
     if (empCode) filters.empCode = String(empCode);
-    if (leaveType) filters.leaveType = String(leaveType);
-    if (finalApprovalStatus)
-      filters.finalApprovalStatus = String(finalApprovalStatus);
-    if (department) filters.department = String(department);
+    
+    // Handle multiple leaveType values
+    if (leaveType) {
+      filters.leaveType = Array.isArray(leaveType) ? leaveType.map(String) : [String(leaveType)];
+    }
+    
+    // Handle multiple finalApprovalStatus values
+    if (finalApprovalStatus) {
+      filters.finalApprovalStatus = Array.isArray(finalApprovalStatus) 
+        ? finalApprovalStatus.map(String) 
+        : [String(finalApprovalStatus)];
+    }
+    
+    // Handle multiple department values
+    if (department) {
+      filters.department = Array.isArray(department) ? department.map(String) : [String(department)];
+    }
 
     const result = await getLeaveRequests(filters);
     logger.info(

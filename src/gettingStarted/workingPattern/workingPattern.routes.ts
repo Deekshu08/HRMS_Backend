@@ -8,6 +8,7 @@ import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFir
 import { authorizeRole } from "../../auth/middlewares/authorizeRole";
 import { validateBody } from "../../auth/middlewares/validateBody";
 import { UserRole } from "../../auth/constants/roles";
+import { checkDuplicate } from "../../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.post(
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
   validateBody(["name", "code", "schedule"]),
+  checkDuplicate("workingPatterns", ["code", "name"]),
   addWorkingPattern
 );
 
@@ -26,6 +28,7 @@ router.put(
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
   validateBody(["name", "code", "schedule"]),
+  checkDuplicate("workingPatterns", ["code", "name"]),
   updateWorkingPattern
 );
 

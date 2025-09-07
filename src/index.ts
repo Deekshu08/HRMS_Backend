@@ -32,6 +32,9 @@ import projectRoutes from "./project/routes/project";
 import loanRoutes from "./loanAdvanced/routes/loan";
 import componentRoutes from "./gettingStarted/payslipComponent/routes/payslip";
 import attendanceRoutes from "./attendance/routes/attendance";
+
+// import uploadRoutes from "./employee/routes/upload";
+
 dotenv.config();
 
 const app = express();
@@ -40,40 +43,42 @@ const PORT = process.env.PORT;
 app.use(helmet());
 app.use(cors());
 
+// app.use("/employees", uploadRoutes);
+
 app.use(express.json());
 
-app.use("/api/auth", authRoutes);
-app.use("/api/departments", departmentRoutes);
-app.use("/api/designations", designationRoutes);
-app.use("/api/organization-settings", organizationSettingsRoutes);
-app.use("/api/working-patterns", workingPatternRoutes);
-app.use("/api/locations", locationRoutes);
-app.use("/api/holidayConfiguraion", holidayConfigurationRoutes);
-app.use("/api/holidayCalendar", holidayCalendarRoutes);
-app.use("/api/roles", rolesRoutes);
-app.use("/api/sequenceNumber", sequenceNumberRoutes);
+app.use("/auth", authRoutes);
+app.use("/departments", departmentRoutes);
+app.use("/designations", designationRoutes);
+app.use("/organization-settings", organizationSettingsRoutes);
+app.use("/working-patterns", workingPatternRoutes);
+app.use("/locations", locationRoutes);
+app.use("/holidayConfiguraion", holidayConfigurationRoutes);
+app.use("/holidayCalendar", holidayCalendarRoutes);
+app.use("/roles", rolesRoutes);
+app.use("/sequenceNumber", sequenceNumberRoutes);
 app.use("/payslip", componentRoutes);
-app.use("/api/webCheckinSettings", webCheckinSettingsRoutes);
-app.use("/api/leaves", leaveRoutes);
-app.use("/api/dsr", dsrRoutes);
-app.use("/api/leaveRequest", leaveRequestRoutes);
+app.use("/webCheckinSettings", webCheckinSettingsRoutes);
+app.use("/leaves", leaveRoutes);
+app.use("/dsr", dsrRoutes);
+app.use("/leaveRequest", leaveRequestRoutes);
 app.use("/employees", employeeRoutes);
 app.use("/project", projectRoutes);
 app.use("/loan", loanRoutes);
 app.use("/attendance", attendanceRoutes);
-app.use("/api/ratingScale", ratingScaleRoutes);
-app.use("/api/ratingCriteria", ratingCriteriaRoutes);
-app.use("/api/records", recordRoutes);
-app.use("/api/ratings", ratingRoutes);
+app.use("/ratingScale", ratingScaleRoutes);
+app.use("/ratingCriteria", ratingCriteriaRoutes);
+app.use("/records", recordRoutes);
+app.use("/ratings", ratingRoutes);
 app.use("/report", reportRoutes);
 
-cron.schedule("* * * * *", async () => {
-  await runScheduledJobs();
-  console.log("Job is running every minute");
-});
-app.use("/api/payrollConfiguration", payrollConfigurationRoutes);
-app.use("/api/eventNotification", eventNotificationRoutes);
-app.use("/api/totalCounts", totalCountRoutes);
+// cron.schedule("* * * * *", async () => {
+//   await runScheduledJobs();
+//   console.log("Job is running every minute");
+// });
+app.use("/payrollConfiguration", payrollConfigurationRoutes);
+app.use("/eventNotification", eventNotificationRoutes);
+app.use("/totalCounts", totalCountRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).send("Firebase Auth Backend is Running!");

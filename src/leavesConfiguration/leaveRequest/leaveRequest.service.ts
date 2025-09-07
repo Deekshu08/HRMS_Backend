@@ -103,9 +103,9 @@ export const createLeaveRequest = async (req: Request): Promise<string> => {
  */
 export const getLeaveRequests = async (filters?: {
   empCode?: string;
-  leaveType?: LeaveType;
-  finalApprovalStatus?: ApprovalStatus;
-  department?: string;
+  leaveType?: string | string[];
+  finalApprovalStatus?: string | string[];
+  department?: string | string[];
 }): Promise<LeaveRequest[]> => {
   let query: FirebaseFirestore.Query = leaveRequestCollection;
 
@@ -113,20 +113,36 @@ export const getLeaveRequests = async (filters?: {
     query = query.where("empCode", "==", filters.empCode);
   }
 
+  // Handle multiple leaveType values using 'in' operator
   if (filters?.leaveType) {
-    query = query.where("leaveType", "==", filters.leaveType);
+    const leaveTypes = Array.isArray(filters.leaveType) ? filters.leaveType : [filters.leaveType];
+    if (leaveTypes.length === 1) {
+      query = query.where("leaveType", "==", leaveTypes[0]);
+    } else {
+      query = query.where("leaveType", "in", leaveTypes);
+    }
   }
 
+  // Handle multiple finalApprovalStatus values using 'in' operator
   if (filters?.finalApprovalStatus) {
-    query = query.where(
-      "finalApprovalStatus",
-      "==",
-      filters.finalApprovalStatus
-    );
+    const statuses = Array.isArray(filters.finalApprovalStatus) 
+      ? filters.finalApprovalStatus 
+      : [filters.finalApprovalStatus];
+    if (statuses.length === 1) {
+      query = query.where("finalApprovalStatus", "==", statuses[0]);
+    } else {
+      query = query.where("finalApprovalStatus", "in", statuses);
+    }
   }
 
+  // Handle multiple department values using 'in' operator
   if (filters?.department) {
-    query = query.where("department", "==", filters.department);
+    const departments = Array.isArray(filters.department) ? filters.department : [filters.department];
+    if (departments.length === 1) {
+      query = query.where("department", "==", departments[0]);
+    } else {
+      query = query.where("department", "in", departments);
+    }
   }
 
   try {

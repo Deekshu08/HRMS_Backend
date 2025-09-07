@@ -6,6 +6,7 @@ import {
 } from "./sequence.controller";
 import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFirebaseUser";
 import { validateBody } from "../../auth/middlewares/validateBody";
+import { checkDuplicate } from "../../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
@@ -13,6 +14,7 @@ router.post(
   "/create",
   authenticateFirebaseUser,
   validateBody(["type", "prefix", "nextAvailableNumber"]),
+  checkDuplicate("sequenceNumbers", ["type", "prefix"]),
   addSequence
 );
 

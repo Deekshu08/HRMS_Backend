@@ -89,9 +89,22 @@ export const login = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     logger.error(`Login failed for ${email}: ${error.message}`);
+    if (
+      error.code === "auth/user-not-found" ||
+      error.code === "auth/wrong-password" ||
+      error.code === "auth/invalid-email" ||
+      error.code === "auth/user-disabled" ||
+      error.code === "auth/invalid-credential"
+    ) {
+      return res.status(401).json({
+        message: "Login failed: Invalid credentials!",
+        error: "Invalid Credentials!",
+      });
+    }
+
     return res.status(401).json({
       message: "Login failed",
-      error: error.message,
+      error: "Login failed",
     });
   }
 };
