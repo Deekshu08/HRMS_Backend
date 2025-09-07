@@ -4,6 +4,7 @@ import { authenticateFirebaseUser } from "../auth/middlewares/authenticateFireba
 import { validateBody } from "../auth/middlewares/validateBody";
 import { UserRole } from "../auth/constants/roles";
 import { authorizeRole1 } from "../auth/middlewares/authorizeRole";
+import { checkDuplicate } from "../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
@@ -18,6 +19,7 @@ router.post(
     "submissionStatus",
     "myApprovalStatus",
   ]),
+  checkDuplicate("dsr", ["empId", "email"]),
   addDsr
 );
 

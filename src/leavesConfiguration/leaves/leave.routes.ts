@@ -9,6 +9,7 @@ import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFir
 import { validateBody } from "../../auth/middlewares/validateBody";
 import { UserRole } from "../../auth/constants/roles";
 import { authorizeRole1 } from "../../auth/middlewares/authorizeRole";
+import { checkDuplicate } from "../../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
@@ -17,6 +18,7 @@ router.post(
   authenticateFirebaseUser,
   authorizeRole1([UserRole.SUPER_ADMIN, UserRole.ADMIN]),
   validateBody(["leaveType", "leaveCount", "isCarryForward"]),
+  checkDuplicate("leaves", "leaveType"),
   addLeave
 );
 
@@ -27,6 +29,7 @@ router.put(
   authenticateFirebaseUser,
   authorizeRole1([UserRole.SUPER_ADMIN, UserRole.ADMIN]),
   validateBody(["leaveType", "leaveCount", "isCarryForward"]),
+  checkDuplicate("leaves", "leaveType"),
   modifyLeave
 );
 

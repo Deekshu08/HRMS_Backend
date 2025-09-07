@@ -121,11 +121,11 @@ export const deleteDesignation = async (req: Request, res: Response) => {
     logger.info(`Designation status toggled (soft delete) | ID: ${id}`);
     return res
       .status(200)
-      .json({ message: "Designation deleted successfully" });
+      .json({ message: "Designation status updated successfully" });
   } catch (error: any) {
     logger.error(`Delete Designation Error: ${error.message}`);
     return res.status(500).json({
-      message: "Failed to delete designation",
+      message: "Failed to update designation status",
       error: error.message || "Internal Server Error",
     });
   }

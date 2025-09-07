@@ -6,6 +6,7 @@ import {
 } from "./rating.controller";
 import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFirebaseUser";
 import { validateBody } from "../../auth/middlewares/validateBody";
+import { checkDuplicate } from "../../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
@@ -21,6 +22,7 @@ router.post(
     "year",
     "ratings",
   ]),
+  checkDuplicate("empRating", "code"),
   addBulkRatingsController
 );
 

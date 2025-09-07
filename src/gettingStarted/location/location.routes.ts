@@ -7,13 +7,15 @@ import {
 } from "./location.controller";
 import { authenticateFirebaseUser } from "../../auth/middlewares/authenticateFirebaseUser";
 import { validateBody } from "../../auth/middlewares/validateBody";
+import { checkDuplicate } from "../../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
 router.post(
   "/create/",
-  validateBody(["cityName", "code", "state", "status"]),
   authenticateFirebaseUser,
+  validateBody(["cityName", "code", "state", "status"]),
+  checkDuplicate("locations", ["code", "cityName"]),
   addLocation
 );
 
@@ -23,6 +25,7 @@ router.put(
   "/update/:id",
   authenticateFirebaseUser,
   validateBody(["cityName", "code", "state"]),
+  checkDuplicate("locations", ["code", "cityName"]),
   updateLocationHandler
 );
 

@@ -7,6 +7,7 @@ import {
   updateHolidayGroupHandler,
 } from "./holidayConfig.controller";
 import { validateBody } from "../../auth/middlewares/validateBody";
+import { checkDuplicate } from "../../auth/middlewares/checkDuplicate";
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.post(
   "/create/",
   authenticateFirebaseUser,
   validateBody(["name", "code", "description"]),
+  checkDuplicate("holidayConfiguraion", ["code", "name"]),
   addHolidayGroup
 );
 
@@ -23,6 +25,7 @@ router.put(
   "/update/:id",
   authenticateFirebaseUser,
   validateBody(["name", "code", "description"]),
+  checkDuplicate("holidayConfiguraion", ["code", "name"]),
   updateHolidayGroupHandler
 );
 

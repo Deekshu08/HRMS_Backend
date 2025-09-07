@@ -29,13 +29,25 @@ export const fetchDsr = async (req: Request, res: Response) => {
     const { empId, projects, date, submissionStatus, myApprovalStatus } =
       req.query;
 
-    const filters: { [key: string]: string } = {};
+    const filters: { [key: string]: string | string[] } = {};
 
     if (empId) filters.empId = String(empId);
     if (date) filters.date = String(date);
     if (projects) filters.projects = String(projects);
-    if (submissionStatus) filters.submissionStatus = String(submissionStatus);
-    if (myApprovalStatus) filters.myApprovalStatus = String(myApprovalStatus);
+    
+    // Handle multiple submissionStatus values
+    if (submissionStatus) {
+      filters.submissionStatus = Array.isArray(submissionStatus) 
+        ? submissionStatus.map(String) 
+        : [String(submissionStatus)];
+    }
+    
+    // Handle multiple myApprovalStatus values
+    if (myApprovalStatus) {
+      filters.myApprovalStatus = Array.isArray(myApprovalStatus) 
+        ? myApprovalStatus.map(String) 
+        : [String(myApprovalStatus)];
+    }
 
     const result = await getDSRList(filters);
 
