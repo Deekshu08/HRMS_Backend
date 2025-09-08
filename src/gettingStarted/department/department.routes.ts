@@ -29,7 +29,7 @@ router.put(
   "/:id",
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
-  validateBody(["name", "code", "status"]),
+  // validateBody(["name", "code", "status"]),
   checkDuplicate("departments", ["code", "name"], "id"),
   updateDepartment
 );

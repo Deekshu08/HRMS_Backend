@@ -90,13 +90,18 @@ export const addBulkRatings = async (data: RatingInput) => {
 export const getEmployeeWithRatings = async (
   employeeId?: string,
   year?: string,
-  department?: string
+  department?: string,
+  designation?: string
 ) => {
   let query: FirebaseFirestore.Query = employeeCollection;
 
   // filter by department (if provided)
   if (department) {
     query = query.where("department", "==", department);
+  }
+
+  if (designation) {
+    query = query.where("designation", "==", designation);
   }
 
   // filter by employeeId (if provided)

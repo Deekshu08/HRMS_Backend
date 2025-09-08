@@ -53,7 +53,7 @@ app.use("/designations", designationRoutes);
 app.use("/organization-settings", organizationSettingsRoutes);
 app.use("/working-patterns", workingPatternRoutes);
 app.use("/locations", locationRoutes);
-app.use("/holidayConfiguraion", holidayConfigurationRoutes);
+app.use("/holidayConfiguration", holidayConfigurationRoutes);
 app.use("/holidayCalendar", holidayCalendarRoutes);
 app.use("/roles", rolesRoutes);
 app.use("/sequenceNumber", sequenceNumberRoutes);

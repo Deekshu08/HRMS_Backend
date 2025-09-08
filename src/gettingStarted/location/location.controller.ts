@@ -91,7 +91,7 @@ export const deleteLocationHandler = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Location not found" });
     }
     logger.info(`Location status toggled successfully (ID: ${id})`);
-    return res.status(200).json({ message: "Location marked as inactive" });
+    return res.status(200).json({ message: "Location status updated" });
   } catch (error: any) {
     logger.error(`Failed to inactivate location: ${error.message}`);
     return res.status(500).json({

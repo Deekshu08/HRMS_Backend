@@ -2,7 +2,7 @@ import admin from "../../firebase";
 import { HolidayGroup } from "./holidayConfig.model";
 
 const db = admin.firestore();
-const collection = db.collection("holidayConfiguraion");
+const collection = db.collection("holidayConfiguration");
 
 export const createHolidayGroup = async (
   group: HolidayGroup

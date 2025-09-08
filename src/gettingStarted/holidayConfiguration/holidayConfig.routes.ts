@@ -15,7 +15,7 @@ router.post(
   "/create/",
   authenticateFirebaseUser,
   validateBody(["name", "code", "description"]),
-  checkDuplicate("holidayConfiguraion", ["code", "name"]),
+  checkDuplicate("holidayConfiguration", ["code", "name"]),
   addHolidayGroup
 );
 
@@ -24,8 +24,8 @@ router.get("/get/", authenticateFirebaseUser, fetchHolidayGroups);
 router.put(
   "/update/:id",
   authenticateFirebaseUser,
-  validateBody(["name", "code", "description"]),
-  checkDuplicate("holidayConfiguraion", ["code", "name"]),
+  // validateBody(["name", "code", "description"]),
+  checkDuplicate("holidayConfiguration", ["code", "name"]),
   updateHolidayGroupHandler
 );
 

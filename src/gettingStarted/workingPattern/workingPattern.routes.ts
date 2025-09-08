@@ -27,7 +27,7 @@ router.put(
   "/update/:id",
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
-  validateBody(["name", "code", "schedule"]),
+  // validateBody(["name", "code", "schedule"]),
   checkDuplicate("workingPatterns", ["code", "name"]),
   updateWorkingPattern
 );
