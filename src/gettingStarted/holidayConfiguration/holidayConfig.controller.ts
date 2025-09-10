@@ -17,7 +17,7 @@ export const addHolidayGroup = async (req: Request, res: Response) => {
     }
 
     const newGroup: HolidayGroup = {
-      groupName: name.trim(),
+      name: name.trim(),
       code: code.trim(),
       description: description.trim(),
       createdBy: req.user.uid,

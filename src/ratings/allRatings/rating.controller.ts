@@ -24,17 +24,25 @@ export const getEmployeeRatingsController = async (
   res: Response
 ) => {
   try {
-    const { employeeId, year, department } = req.query as {
+    const { employeeId, year, department, designation } = req.query as {
       employeeId?: string;
       year?: string;
       department?: string;
+      designation?: string;
     };
 
-    const result = await getEmployeeWithRatings(employeeId, year, department);
+    const result = await getEmployeeWithRatings(
+      employeeId,
+      year,
+      department,
+      designation
+    );
     logger.info(
       `Fetched employee ratings | EmployeeID: ${employeeId || "all"} | Year: ${
         year || "all"
-      } | Department: ${department || "all"}`
+      } | Department: ${department || "all"} | Designation: ${
+        designation || "all"
+      } `
     );
     return res.status(200).json({ success: true, data: result });
   } catch (error: any) {

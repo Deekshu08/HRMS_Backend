@@ -1,6 +1,6 @@
 export interface HolidayGroup {
   id?: string;
-  groupName: string;
+  name: string;
   code: string;
   description: string;
   createdBy: string;

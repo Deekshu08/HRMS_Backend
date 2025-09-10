@@ -8,7 +8,7 @@ export interface DSR {
   date: number;
   description: string;
   totalLoggedHours: string;
-  submissionStatus: "Submitted" | "Due" | "Due-On Leave";
+  submissionStatus: "Submitted" | "Due" | "Due-Onleave";
   myApprovalStatus: "Pending";
   projects?: string;
   createdAt: number;

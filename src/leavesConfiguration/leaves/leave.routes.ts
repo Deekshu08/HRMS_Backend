@@ -17,7 +17,7 @@ router.post(
   "/create",
   authenticateFirebaseUser,
   authorizeRole1([UserRole.SUPER_ADMIN, UserRole.ADMIN]),
-  validateBody(["leaveType", "leaveCount", "isCarryForward"]),
+  validateBody(["type", "leaveType", "leaveCount", "isCarryForward"]),
   checkDuplicate("leaves", "leaveType"),
   addLeave
 );
@@ -28,7 +28,7 @@ router.put(
   "/update/:id",
   authenticateFirebaseUser,
   authorizeRole1([UserRole.SUPER_ADMIN, UserRole.ADMIN]),
-  validateBody(["leaveType", "leaveCount", "isCarryForward"]),
+  // validateBody(["leaveType", "leaveCount", "isCarryForward"]),
   checkDuplicate("leaves", "leaveType"),
   modifyLeave
 );

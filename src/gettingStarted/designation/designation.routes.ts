@@ -18,7 +18,7 @@ router.post(
   "/create/",
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
-  validateBody(["designationName", "code", "department", "status"]),
+  validateBody(["designationName", "code", "department"]),
   checkDuplicate("designations", ["code", "designationName"]),
   addDesignation
 );
@@ -29,7 +29,7 @@ router.put(
   "/update/:id",
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
-  validateBody(["designationName", "code", "department"]),
+  // validateBody(["designationName", "code", "department"]),
   checkDuplicate("designations", ["code", "designationName"], "id"),
   updateDesignation
 );

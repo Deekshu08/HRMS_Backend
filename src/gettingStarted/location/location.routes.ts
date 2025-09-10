@@ -24,7 +24,7 @@ router.get("/get/", authenticateFirebaseUser, fetchLocations);
 router.put(
   "/update/:id",
   authenticateFirebaseUser,
-  validateBody(["cityName", "code", "state"]),
+  // validateBody(["cityName", "code", "state"]),
   checkDuplicate("locations", ["code", "cityName"]),
   updateLocationHandler
 );
