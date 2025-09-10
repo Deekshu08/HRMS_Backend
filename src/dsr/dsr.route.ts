@@ -30,9 +30,9 @@ router.put(
   authenticateFirebaseUser,
   authorizeRole1([UserRole.SUPER_ADMIN, UserRole.ADMIN]),
   validateBody([
-    "empId",
-    "date",
-    "email",
+    // "empId",
+    // "date",
+    // "email",
     "submissionStatus",
     "myApprovalStatus",
   ]),

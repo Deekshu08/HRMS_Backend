@@ -18,7 +18,7 @@ router.post(
   "/",
   authenticateFirebaseUser,
   authorizeRole(UserRole.SUPER_ADMIN),
-  validateBody(["name", "code", "status"]),
+  validateBody(["name", "code"]),
   checkDuplicate("departments", ["code", "name"]),
   addDepartment
 );

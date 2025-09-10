@@ -11,7 +11,7 @@ import logger from "../../utils/logger";
 
 export const addDepartment = async (req: Request, res: Response) => {
   try {
-    const { name, code, description, status } = req.body;
+    const { name, code, description } = req.body;
 
     if (!req.user || !req.user.uid) {
       logger.warn("Unauthorized department creation attempt");
@@ -29,7 +29,7 @@ export const addDepartment = async (req: Request, res: Response) => {
       name: name.trim(),
       code: code.toString().trim(),
       ...(description && { description: description.trim() }),
-      status,
+      status: "active",
       createdBy: req.user.uid,
       createdAt: new Date().toISOString(),
     };

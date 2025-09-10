@@ -76,7 +76,7 @@ export const updateDesignation = async (req: Request, res: Response) => {
     }
 
     const updates: Partial<Designation> = {
-      ...(designationName && { name: designationName.trim() }),
+      ...(designationName && { designationName: designationName.trim() }),
       ...(code && { code: code.toString().trim() }),
       ...(description && { description: description.trim() }),
       ...(department && { department: department.trim() }),
